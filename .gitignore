@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Environments & secrets (never commit)
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets.*
+requirements-audit.txt
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+mutants/
+.mutmut-cache
+
+# Coverage & reports
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+junit.xml
+report.html
+.promptguard/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

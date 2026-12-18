@@ -1,0 +1,145 @@
+# PromptGuard — Yazılım Mimari Dokümanı (SAD)
+
+| Alan | Değer |
+|---|---|
+| Doküman No | PG-SAD-001 |
+| Sürüm | 0.1 (taslak) |
+| Tarih | 18.12.2026 |
+| İlgili doküman | PG-SRS-001 |
+
+## 1. Mimari Hedefler
+
+Mimari kararlar, SRS'teki kalite gereksinimlerinden türetilmiştir:
+
+| Hedef | Kaynak gereksinim | Mimari karşılık |
+|---|---|---|
+| LLM olmadan test edilebilirlik | K-5, NFR-19..21 | Sağlayıcılar bir **port (arayüz)** arkasında; testlerde `FakeProvider` |
+| Genişletilebilirlik | FR-14, FR-23 | Sağlayıcı ve kontrol türleri için **kayıt (registry)** deseni |
+| Bakım yapılabilirlik | NFR-22..27 | **Hexagonal (port & adapter)** katmanlı mimari, tek yönlü bağımlılık |
+| Güvenilirlik | FR-28, NFR-11..13 | Test durumu başına hata izolasyonu, yeniden deneme politikası |
+| Taşınabilirlik | NFR-28..30 | Saf Python, platforma özgü kod yok, `pathlib` kullanımı |
+
+## 2. Katmanlı Yapı
+
+```mermaid
+flowchart TB
+    subgraph Arayuz["Arayüz katmanı (interfaces)"]
+        CLI[cli.py<br/>Typer komutları]
+    end
+    subgraph Uygulama["Uygulama katmanı (application)"]
+        RUN[runner.py<br/>SuiteRunner]
+        CMP[comparator.py<br/>Baseline karşılaştırma]
+    end
+    subgraph Alan["Alan katmanı (domain)"]
+        MOD[models.py<br/>Suite, TestCase, Result]
+        ASR[assertions/<br/>kontrol türleri + registry]
+        PRT[ports.py<br/>LLMProvider, Embedder protokolleri]
+    end
+    subgraph Altyapi["Altyapı katmanı (infrastructure)"]
+        LOAD[config/loader.py<br/>YAML + şema doğrulama]
+        OLL[providers/ollama.py]
+        FAKE[providers/fake.py]
+        REP[reporters/<br/>console, json, html, junit]
+    end
+
+    CLI --> RUN
+    CLI --> CMP
+    CLI --> LOAD
+    CLI --> REP
+    RUN --> MOD
+    RUN --> ASR
+    RUN --> PRT
+    CMP --> MOD
+    ASR --> PRT
+    OLL -.uygular.-> PRT
+    FAKE -.uygular.-> PRT
+    LOAD --> MOD
+    REP --> MOD
+```
+
+**Bağımlılık kuralı (NFR-27):** Oklar yalnızca içe doğrudur. `domain` paketi `application`, `infrastructure` veya `interfaces` paketlerinden hiçbir şey içe aktaramaz. Bu kural bir mimari testle (`tests/architecture/`) otomatik doğrulanır.
+
+## 3. Paket Yapısı
+
+```
+src/promptguard/
+├── __init__.py            # sürüm bilgisi, genel API
+├── __main__.py            # python -m promptguard
+├── cli.py                 # Typer uygulaması (arayüz katmanı)
+├── errors.py              # alan hataları ve çıkış kodu eşlemesi
+├── domain/
+│   ├── models.py          # Pydantic modelleri: Suite, TestCase, AssertionSpec, RunResult
+│   ├── ports.py           # LLMProvider, Embedder Protocol tanımları
+│   ├── templating.py      # Jinja2 StrictUndefined ile şablon çözme
+│   └── assertions/
+│       ├── base.py        # Assertion arayüzü, AssertionResult, registry
+│       ├── text.py        # equals, contains, regex, length...
+│       ├── structured.py  # is_json, json_schema
+│       ├── performance.py # latency
+│       ├── semantic.py    # similar (embedding)
+│       └── judge.py       # LLM-as-judge
+├── application/
+│   ├── runner.py          # SuiteRunner: varyant × test × tekrar, eşzamanlılık
+│   └── comparator.py      # baseline karşılaştırma, regresyon tespiti
+└── infrastructure/
+    ├── loader.py          # YAML safe_load + şema doğrulama + hata yolu
+    ├── providers/
+    │   ├── ollama.py      # httpx tabanlı Ollama istemcisi, retry
+    │   └── fake.py        # deterministik test sağlayıcısı
+    └── reporters/
+        ├── console.py     # rich tabloları
+        ├── json_report.py # sürümlü JSON sonuç
+        ├── html.py        # Jinja2, autoescape açık
+        └── junit.py       # JUnit XML
+```
+
+## 4. Temel Akış — `promptguard run`
+
+```mermaid
+sequenceDiagram
+    actor U as Kullanıcı / CI
+    participant C as CLI
+    participant L as Loader
+    participant R as SuiteRunner
+    participant P as LLMProvider
+    participant A as Assertion
+    participant Rep as Reporters
+
+    U->>C: promptguard run suite.yaml
+    C->>L: load(suite.yaml)
+    L-->>C: Suite (doğrulanmış) / ConfigError (çıkış 2)
+    C->>P: health_check(modeller)
+    P-->>C: OK / ProviderUnavailable (çıkış 3)
+    C->>R: run(suite)
+    loop her varyant × test × tekrar
+        R->>P: generate(prompt, options)
+        P-->>R: Completion(text, latency, tokens)
+        loop her kontrol
+            R->>A: evaluate(completion, context)
+            A-->>R: AssertionResult(passed, score, reason)
+        end
+    end
+    R-->>C: RunResult
+    C->>Rep: yaz(console, json, html, junit)
+    C-->>U: çıkış kodu 0 / 1
+```
+
+## 5. Tasarım Kararları (ADR Özeti)
+
+| No | Karar | Gerekçe | Alternatif |
+|---|---|---|---|
+| ADR-01 | Konfigürasyon için Pydantic v2 | Şema doğrulama, hata yolları (FR-02) ve tip güvenliği tek yerde | jsonschema + dataclass |
+| ADR-02 | CLI için Typer | Tip ipuçlarından otomatik `--help` (NFR-10), test istemcisi | argparse, click |
+| ADR-03 | HTTP için httpx | Senkron/asenkron API, zaman aşımı ve `respx` ile kolay sahteleme | requests |
+| ADR-04 | Eşzamanlılık için `ThreadPoolExecutor` | I/O bağımlı iş; basit, test edilebilir | asyncio |
+| ADR-05 | Şablonlama için Jinja2 (`StrictUndefined`) | Eksik değişken hatası (FR-07), HTML autoescape (NFR-15) | `str.format` |
+| ADR-06 | Kontrol türleri için registry + discriminated union | Yeni tür eklemek tek dosya (FR-23), açık/kapalı prensibi | if/else zinciri |
+| ADR-07 | Paket yönetimi için uv | Hızlı, kilit dosyası ile tekrarlanabilir kurulum | pip + requirements.txt |
+| ADR-08 | `src/` düzeni | Testlerin kurulu paketi test etmesini garanti eder | düz düzen |
+
+## 6. Uygulanan Tasarım Prensipleri
+
+- **SOLID:** Her kontrol tek sorumluluğa sahiptir (SRP); yeni kontrol eklemek mevcut kodu değiştirmez (OCP); runner somut sağlayıcıya değil `LLMProvider` protokolüne bağımlıdır (DIP).
+- **Bağımlılık enjeksiyonu:** `SuiteRunner` sağlayıcı ve embedder nesnelerini dışarıdan alır; testlerde sahteleri verilir.
+- **Saf çekirdek:** Kontroller yan etkisizdir; aynı girdi → aynı sonuç (NFR-02), bu da özellik tabanlı testi mümkün kılar.
+- **Hata sınıflandırması:** Kullanıcı hataları (`ConfigError`), ortam hataları (`ProviderUnavailableError`) ve hata/bug'lar ayrıştırılır; her biri bir çıkış koduna eşlenir (FR-37).

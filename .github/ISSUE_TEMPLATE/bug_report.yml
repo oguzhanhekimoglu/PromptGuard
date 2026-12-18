@@ -1,0 +1,48 @@
+name: Bug report
+description: Something does not work as specified
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands run and a minimal suite file if possible.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "critical: crash or wrong pass/fail verdict"
+        - "high: feature unusable, no workaround"
+        - "medium: workaround exists"
+        - "low: cosmetic"
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Related requirement ID (optional)
+      placeholder: FR-15
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "promptguard 0.1.0, Python 3.12, Windows 11, Ollama 0.x, model llama3.1:8b"
+    validations:
+      required: true
