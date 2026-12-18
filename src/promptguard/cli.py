@@ -226,12 +226,17 @@ def init(
     force: Annotated[
         bool, typer.Option("--force", "-f", help="Overwrite an existing file.")
     ] = False,
+    offline: Annotated[
+        bool,
+        typer.Option("--offline", help="Example that runs without Ollama (fake provider)."),
+    ] = False,
 ) -> None:
-    """Create an example suite to start from (FR-38)."""
+    """Create an example suite to start from (FR-38, NFR-08)."""
     with _user_errors():
         if path.exists() and not force:
             raise ConfigError(f"{path} already exists.", hint="Use --force to overwrite it.")
-        template = resources.files("promptguard").joinpath("example_suite.yaml")
+        name = "example_offline.yaml" if offline else "example_suite.yaml"
+        template = resources.files("promptguard").joinpath(name)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
     out.print(f"[green]Created[/] {escape(str(path))}")

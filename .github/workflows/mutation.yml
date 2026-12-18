@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked --group mutation
       - name: Run mutmut
         run: uv run mutmut run --max-children 4
@@ -34,7 +34,7 @@ jobs:
       - name: List surviving mutants
         if: always()
         run: uv run mutmut results || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: mutation-stats

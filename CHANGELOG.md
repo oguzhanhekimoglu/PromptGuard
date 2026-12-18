@@ -19,7 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - **Providers:** Ollama adapter with retries and model checks; offline fake provider.
 - **Reports:** Rich terminal table, self-contained HTML report with a variant comparison, JUnit XML,
   versioned JSON results and baseline comparison with tolerance.
-- **CLI:** `run`, `validate`, `compare`, `init` with documented exit codes.
+- **CLI:** `run`, `validate`, `compare`, `init` (with `--offline` onboarding) and documented exit codes.
 - **Examples:** offline demo and a real 8B-vs-1B model comparison suite.
 - **Quality:** SRS, architecture document, QA plan and a generated traceability matrix (`docs/`);
   unit, property-based, integration, end-to-end, security, architecture, performance and live tests;

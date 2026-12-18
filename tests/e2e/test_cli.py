@@ -320,6 +320,21 @@ class TestInit:
         assert "--force" in result.stderr
         assert path.read_text(encoding="utf-8") == "mine"
 
+    @pytest.mark.req("NFR-08")
+    def test_onboarding_takes_three_commands_without_writing_code(self, tmp_path: Path) -> None:
+        """A new user gets a passing first run with init -> validate -> run and no edits."""
+        path = tmp_path / "promptguard.yaml"
+
+        created = runner.invoke(app, ["init", str(path), "--offline"])
+        validated = runner.invoke(app, ["validate", str(path)])
+        ran = runner.invoke(app, ["run", str(path)])
+
+        assert created.exit_code == ExitCode.OK
+        assert f"promptguard validate {path}" in created.stdout  # next steps are shown
+        assert validated.exit_code == ExitCode.OK
+        assert ran.exit_code == ExitCode.OK, ran.output
+        assert "3 passed of 3" in ran.stdout
+
     def test_force_overwrites(self, tmp_path: Path) -> None:
         path = _write(tmp_path / "promptguard.yaml", "mine")
 

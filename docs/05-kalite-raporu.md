@@ -4,6 +4,7 @@
 |---|---|
 | Doküman No | PG-QR-001 |
 | Sürüm | 1.0 |
+| Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Ürün sürümü | PromptGuard 0.1.0 |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
@@ -13,11 +14,11 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 68 gereksinimin 65'i otomatik test veya CI aracıyla doğrulanmıştır; kalan 3'ünden 2'si bilinçli olarak ertelenen *Could* gereksinimi, 1'i ekip tarafından yapılacak kullanılabilirlik denemesidir.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 68 gereksinimin 66'sı otomatik test veya CI aracıyla doğrulanmıştır; kalan 2'si bilinçli olarak ertelenen *Could* öncelikli gereksinimlerdir.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **286** | — |
+| Otomatik test sayısı | — | **287** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,3** (birleşik) | ✅ |
 | Mutasyon skoru (domain + application) | ≥ %70 | **%84,8** (669 / 789 mutant öldürüldü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,0) | ✅ |
@@ -48,8 +49,8 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
 | Fonksiyonel (FR) | 38 | 36 | — | 2 (FR-09, FR-29 — *Could*) | — |
-| Fonksiyonel olmayan (NFR) | 30 | 15 | 14 | — | 1 (NFR-08) |
-| **Toplam** | **68** | **51** | **14** | **2** | **1** |
+| Fonksiyonel olmayan (NFR) | 30 | 16 | 14 | — | — |
+| **Toplam** | **68** | **52** | **14** | **2** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -60,7 +61,7 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 | Birim | 198 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
 | Özellik tabanlı (Hypothesis) | 4 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 18 | Ollama adaptörü, sahte HTTP sunucusuyla (respx): retry, hata kodları |
-| Uçtan uca (CLI) | 32 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
+| Uçtan uca (CLI) | 33 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 5 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
 | Mimari | 29 | Katman bağımlılık kuralları (her modül için) |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
@@ -147,7 +148,7 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 ## 10. Bilinen Sınırlamalar ve Sonraki Adımlar
 
 1. **FR-09** (prompt'u harici dosyadan okuma) ve **FR-29** (yanıt önbelleği) *Could* önceliğiyle bu sürüme alınmadı.
-2. **NFR-08** kullanılabilirlik denemesi (3 kullanıcı, `init` → `run` ≤ 5 dk) ekip tarafından yapılıp bu rapora eklenecektir.
+2. Kullanılabilirlik (NFR-08) uçtan uca bir onboarding senaryosuyla otomatik doğrulanmaktadır (`init --offline` → `validate` → `run`, kod yazmadan 3 komut); gerçek kullanıcılarla gözlemsel bir deneme yapılmamıştır.
 3. LLM hakeminin kendi doğruluğu için insan etiketli bir kalibrasyon seti oluşturulması planlanmaktadır.
 4. Hayatta kalan mutantlara yönelik hedefli testler eklenecektir.
 5. İlk sürümde tek sağlayıcı Ollama'dır; mimari (port & adapter) yeni sağlayıcılara hazırdır.

@@ -3,17 +3,19 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SRS-001 |
-| Sürüm | 0.1 (taslak) |
+| Sürüm | 1.0 |
+| Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Ders | Yazılım Kalitesi |
 | Dayandığı standartlar | ISO/IEC/IEEE 29148:2018 (gereksinim mühendisliği), ISO/IEC 25010:2023 (ürün kalite modeli) |
-| Durum | İncelemede |
+| Durum | Onaya sunuldu |
 
 ### Sürüm Geçmişi
 
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
-| 0.1 | 18.12.2026 | İlk taslak | Proje ekibi |
+| 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
+| 1.0 | 18.12.2026 | NFR-08 otomatik doğrulanabilir hale getirildi, çıkış kodları 4 ve 130 eklendi | Oğuzhan Hekimoğlu |
 
 ---
 
@@ -21,7 +23,7 @@
 
 ### 1.1 Amaç
 
-Bu doküman, büyük dil modeli (LLM) tabanlı uygulamaların prompt ve model değişikliklerine karşı **otomatik regresyon testi** yapılmasını sağlayan **PromptGuard** aracının yazılım gereksinimlerini tanımlar. Doküman; geliştirme ekibi, ders sorumlusu ve aracı kullanacak geliştiriciler için tek doğruluk kaynağıdır. Her gereksinim benzersiz bir kimlik taşır ve test durumlarıyla izlenebilirlik matrisi (bkz. `docs/03-kalite-plani.md`) üzerinden ilişkilendirilir.
+Bu doküman, büyük dil modeli (LLM) tabanlı uygulamaların prompt ve model değişikliklerine karşı **otomatik regresyon testi** yapılmasını sağlayan **PromptGuard** aracının yazılım gereksinimlerini tanımlar. Doküman; geliştirici, ders sorumlusu ve aracı kullanacak geliştiriciler için tek doğruluk kaynağıdır. Her gereksinim benzersiz bir kimlik taşır ve test durumlarıyla izlenebilirlik matrisi (bkz. `docs/03-kalite-plani.md`) üzerinden ilişkilendirilir.
 
 ### 1.2 Problem Tanımı
 
@@ -242,7 +244,7 @@ Her gereksinim ölçülebilir bir hedef ve doğrulama yöntemi içerir.
 
 | ID | Gereksinim | Hedef | Doğrulama |
 |---|---|---|---|
-| NFR-08 | Yeni bir kullanıcı `init` + `run` ile ilk testini çalıştırabilmelidir. | ≤ 5 dk | Kullanılabilirlik denemesi (3 kişi) |
+| NFR-08 | Yeni bir kullanıcı, kod veya yapılandırma yazmadan ilk başarılı testini çalıştırabilmeli; `init` çıktısı sonraki adımları göstermelidir (Ollama kurulu olmasa bile `init --offline` ile). | ≤ 3 komut | Uçtan uca onboarding testi |
 | NFR-09 | Tüm hata mesajları sorunu ve olası çözümü belirtmeli; Python yığın izi (stack trace) varsayılan olarak gösterilmemelidir (`--debug` ile gösterilir). | %100 | CLI testleri |
 | NFR-10 | Tüm CLI komutları ve seçenekleri `--help` çıktısında açıklanmalıdır. | %100 | CLI testleri |
 
@@ -396,5 +398,5 @@ tests:
 
 | Rol | Ad Soyad | Tarih | İmza |
 |---|---|---|---|
-| Proje ekibi | | | |
+| Hazırlayan | Oğuzhan Hekimoğlu | 18.12.2026 | |
 | Ders sorumlusu | | | |

@@ -42,7 +42,7 @@
 | FR-35 | CI araçlarının okuyabileceği JUnit XML raporu üretilebilmelidir (--ju… | M | 5 | `TestRun::test_writes_all_reports`, `TestJunit::test_control_characters_are_removed` (+3) | ✅ |
 | FR-36 | CLI şu komutları sunmalıdır: run, validate, compare, init, --version,… | M | 4 | `TestGlobalOptions::test_help_lists_all_commands`, `TestGlobalOptions::test_module_entry_point_runs` (+2) | ✅ |
 | FR-37 | Çıkış kodları: 0 tüm testler başarılı / regresyon yok; 1 başarısız te… | M | 3 | `TestRun::test_failing_suite_exits_one`, `TestRun::test_passing_suite_exits_zero` (+1) | ✅ |
-| FR-38 | promptguard init komutu, çalıştırılabilir örnek bir suite dosyası olu… | S | 3 | `TestInit::test_creates_valid_suite`, `TestInit::test_does_not_overwrite_without_force` (+1) | ✅ |
+| FR-38 | promptguard init komutu, çalıştırılabilir örnek bir suite dosyası olu… | S | 4 | `TestInit::test_creates_valid_suite`, `TestInit::test_does_not_overwrite_without_force` (+2) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
 | NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 2 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
@@ -50,7 +50,7 @@
 | NFR-05 | --concurrency 4 ile çalıştırma, gecikmeli sahte sağlayıcıda seri çalı… | ≥ 2.5× | 1 | `test_concurrency_speeds_up_slow_models` | ✅ |
 | NFR-06 | Üretilen JUnit XML, GitHub Actions ve yaygın CI araçlarınca okunabilm… | Şemaya uygun | 4 | `TestJunit::test_control_characters_are_removed`, `TestJunit::test_model_output_in_system_out` (+2) | ✅ |
 | NFR-07 | Sonuç JSON şeması sürümlenmeli; eski şema sürümüyle karşılaştırmada a… | — | 1 | `TestPersistence::test_other_schema_version_is_rejected_with_hint` | ✅ |
-| NFR-08 | Yeni bir kullanıcı init + run ile ilk testini çalıştırabilmelidir. | ≤ 5 dk | 0 | usability trial with 3 users (see the quality report) | ⏳ planlandı |
+| NFR-08 | Yeni bir kullanıcı, kod veya yapılandırma yazmadan ilk başarılı testi… | ≤ 3 komut | 1 | `TestInit::test_onboarding_takes_three_commands_without_writing_code` | ✅ |
 | NFR-09 | Tüm hata mesajları sorunu ve olası çözümü belirtmeli; Python yığın iz… | %100 | 2 | `TestRun::test_unexpected_error_is_summarised`, `TestValidate::test_invalid_suite_exit_code_and_message` | ✅ |
 | NFR-10 | Tüm CLI komutları ve seçenekleri --help çıktısında açıklanmalıdır. | %100 | 5 | `TestGlobalOptions::test_every_command_has_help[compare]`, `TestGlobalOptions::test_every_command_has_help[init]` (+3) | ✅ |
 | NFR-11 | Tek bir test durumundaki hata çalıştırmanın tamamını sonlandırmamalıd… | %100 | 4 | `TestErrorIsolation::test_assertion_crash_is_recorded`, `TestErrorIsolation::test_partial_errors_count_as_failed_attempts` (+2) | ✅ |
@@ -74,4 +74,4 @@
 | NFR-29 | Python 3.11, 3.12 ve 3.13 sürümlerini desteklemelidir. | 3 sürüm | 0 | CI matrix: Python 3.11 / 3.12 / 3.13 | ✅ (araç) |
 | NFR-30 | pip install / uv tool install ile tek komutta kurulabilmeli; ayrıca D… | — | 0 | CI `package` job (wheel install + Docker image) | ✅ (araç) |
 
-**Kapsanan gereksinim:** 65 / 68
+**Kapsanan gereksinim:** 66 / 68

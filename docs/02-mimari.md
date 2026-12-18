@@ -3,7 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SAD-001 |
-| Sürüm | 0.1 (taslak) |
+| Sürüm | 1.0 |
+| Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | İlgili doküman | PG-SRS-001 |
 

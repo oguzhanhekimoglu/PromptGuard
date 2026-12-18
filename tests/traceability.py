@@ -20,7 +20,7 @@ SRS = Path(__file__).resolve().parents[1] / "docs" / "01-SRS.md"
 _ROW = re.compile(r"^\| ((?:FR|NFR)-\d+) \| (.+?) \|(.*)$")
 
 # Verified by a process that has not been carried out yet.
-PLANNED = {"NFR-08": "usability trial with 3 users (see the quality report)"}
+PLANNED: dict[str, str] = {}
 
 # "Could" requirements deliberately left out of this release (MoSCoW).
 DEFERRED = {

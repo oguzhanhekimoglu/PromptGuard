@@ -3,7 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SQAP-001 |
-| Sürüm | 0.1 (taslak) |
+| Sürüm | 1.0 |
+| Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Dayandığı standart | IEEE 730-2014, ISO/IEC 25010:2023 |
 
@@ -59,7 +60,7 @@ ISO/IEC 25010:2023 karakteristiklerinin projeye uyarlanması:
 
 ### 3.3 Giriş/Çıkış Kriterleri
 
-- **Bir PR'ın birleştirilebilmesi için:** Tüm CI işleri yeşil, kapsam eşiği sağlanmış, en az bir inceleme yapılmış, PR şablonundaki kontrol listesi tamamlanmış.
+- **Bir PR'ın birleştirilebilmesi için:** Tüm CI işleri yeşil, kapsam eşiği sağlanmış, PR şablonundaki kontrol listesi tamamlanmış. Proje tek geliştiricili olduğundan ikinci bir insan incelemesi yerine otomatik kalite kapıları ve kontrol listesiyle öz-inceleme uygulanır.
 - **Sürüm çıkarılabilmesi için:** Tüm M gereksinimleri izlenebilirlik matrisinde test edilmiş, mutasyon skoru hedefte, CHANGELOG güncel, canlı duman testi geçmiş.
 
 ## 4. Statik Analiz ve Kod Standartları
@@ -76,13 +77,13 @@ ISO/IEC 25010:2023 karakteristiklerinin projeye uyarlanması:
 
 ## 5. Yapılandırma Yönetimi ve Süreç
 
-- **Sürüm kontrolü:** Git, GitHub. Ana dal `main` korumalı; doğrudan push yerine PR.
-- **Dal stratejisi:** GitHub Flow — `feat/…`, `fix/…`, `docs/…`, `test/…` dalları.
+- **Sürüm kontrolü:** Git, GitHub (public depo).
+- **Dal stratejisi:** Proje tek geliştiricilidir; değişiklikler küçük ve tek amaçlı commit'ler halinde `main` dalına gönderilir. Her commit önce yerelde pre-commit kapılarından, ardından CI'daki tüm kalite kapılarından geçer. Dış katkılar için GitHub Flow (`feat/…`, `fix/…` dalları + PR) kullanılır.
 - **Commit standardı:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `ci:`, `chore:`).
 - **Sürümleme:** Anlamsal sürümleme (SemVer); değişiklikler `CHANGELOG.md` (Keep a Changelog formatı).
 - **Tekrarlanabilir ortam:** `uv.lock` kilit dosyası, Docker imajı.
 - **Hata yönetimi:** GitHub Issues — hata şablonu (önem derecesi, tekrar adımları, beklenen/gerçekleşen), etiketler (`bug`, `severity:high` vb.).
-- **Kod inceleme:** PR şablonu kontrol listesi: test eklendi mi, dokümantasyon güncellendi mi, ilgili gereksinim ID'si belirtildi mi.
+- **Kod inceleme:** Öz-inceleme ve otomatik kapılar; dış katkılarda PR şablonu kontrol listesi: test eklendi mi, dokümantasyon güncellendi mi, ilgili gereksinim ID'si belirtildi mi.
 
 ## 6. Sürekli Entegrasyon (CI) Kalite Kapıları
 

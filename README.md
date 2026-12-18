@@ -53,7 +53,7 @@ git clone https://github.com/oguzhanhekimoglu/PromptGuard.git
 cd PromptGuard
 uv sync
 
-uv run promptguard init                     # writes an example promptguard.yaml
+uv run promptguard init                     # writes an example promptguard.yaml (add --offline: no Ollama needed)
 uv run promptguard validate                 # checks it, no model calls
 uv run promptguard run -o baseline.json     # runs it and saves a baseline
 
@@ -137,7 +137,7 @@ Every assertion accepts `not: true` to invert it. New types are one class plus `
 | `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [-t TAG] [-k NAME] [-j N]` | run and report |
 | `promptguard validate [SUITE]` | check a suite without calling a model |
 | `promptguard compare BASELINE CURRENT [--tolerance X]` | diff two saved runs |
-| `promptguard init [PATH] [--force]` | create an example suite |
+| `promptguard init [PATH] [--force] [--offline]` | create an example suite (`--offline` runs without Ollama) |
 
 `0` all passed, no regression · `1` failures or regressions · `2` invalid usage or suite ·
 `3` Ollama unreachable or model missing · `4` internal error (`--debug` shows the traceback) ·

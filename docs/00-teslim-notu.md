@@ -1,0 +1,74 @@
+# Yazılım Kalitesi Dersi — Proje Teslim Notu
+
+| | |
+|---|---|
+| Proje | **PromptGuard** — LLM prompt'ları için regresyon testi aracı |
+| Hazırlayan | Oğuzhan Hekimoğlu |
+| Teslim tarihi | 18.12.2026 |
+| Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
+| Sürüm | 0.1.0 |
+
+## Proje ne yapıyor?
+
+LLM tabanlı uygulamalarda bir prompt'u değiştirmek ya da daha küçük bir modele geçmek, kaliteyi fark edilmeden düşürebilir. LLM çıktıları deterministik olmadığı için bu durum klasik birim testleriyle yakalanamaz. PromptGuard, test senaryolarını YAML ile tanımlamayı, bunları Ollama üzerindeki yerel modellerde **tekrarlı** olarak çalıştırmayı ve çıktıları 13 farklı kontrolle değerlendirmeyi sağlar. Kontroller arasında JSON şema doğrulaması, anlamsal benzerlik ve LLM hakemi bulunur. Sonuçlar önceki bir çalıştırmayla karşılaştırılır; kalite düşüşü olduğunda CI başarısız olur.
+
+## Dokümanlar (okuma sırası)
+
+| # | Doküman | İçerik |
+|---|---|---|
+| 1 | [01-SRS.md](01-SRS.md) | Gereksinimler (ISO/IEC/IEEE 29148): 38 fonksiyonel, 30 fonksiyonel olmayan gereksinim, kullanım senaryoları, kabul kriterleri |
+| 2 | [02-mimari.md](02-mimari.md) | Katmanlı (hexagonal) mimari, sıralı diyagram, tasarım kararları |
+| 3 | [03-kalite-plani.md](03-kalite-plani.md) | Kalite güvence planı (IEEE 730, ISO/IEC 25010): metrikler, test stratejisi, CI kalite kapıları, riskler |
+| 4 | [04-izlenebilirlik-matrisi.md](04-izlenebilirlik-matrisi.md) | Gereksinim → test izlenebilirliği (testlerden otomatik üretilir) |
+| 5 | [05-kalite-raporu.md](05-kalite-raporu.md) | **Ölçülen tüm metrikler ve hedeflerle karşılaştırması** |
+| — | [kanitlar/](kanitlar/) | Gerçek model karşılaştırmasının HTML raporu ve JSON sonucu, offline demo raporu |
+
+## Kalite özeti
+
+| Metrik | Hedef | Sonuç |
+|---|---|---|
+| Otomatik test | — | 287 |
+| Kod kapsamı (satır + dal) | ≥ %85 | %99,3 |
+| Mutasyon skoru | ≥ %70 | %84,8 |
+| Gereksinim kapsamı | Tüm *Must* gereksinimleri | 68 gereksinimin 66'sı (kalan 2'si bilinçli olarak ertelenen *Could* gereksinimi) |
+| Çevrimsel karmaşıklık | ≤ 10 | En yüksek 10, ortalama 3,0 |
+| mypy strict / ruff / bandit / bağımlılık zafiyeti | 0 | 0 |
+| Platform | 3 işletim sistemi × 3 Python sürümü | CI'da 9 kombinasyonun hepsinde geçiyor |
+
+## Çalıştırma
+
+Gereksinimler: Python ≥ 3.11 ve [uv](https://docs.astral.sh/uv/). Ollama **gerekmez**: aşağıdaki ilk iki komut model olmadan çalışır.
+
+```console
+uv sync                                   # bağımlılıkları kurar
+uv run pytest                             # 285 testi çalıştırır, kapsam raporu verir
+
+uv run promptguard run examples/offline-demo/promptguard.yaml --html rapor.html
+```
+
+Ollama kuruluysa gerçek modellerle karşılaştırma:
+
+```console
+ollama pull llama3.1:8b && ollama pull llama3.2:1b && ollama pull bge-m3
+uv run promptguard run examples/support-tickets/promptguard.yaml --html rapor.html
+```
+
+Diğer kalite kontrolleri:
+
+```console
+uv run ruff check .                       # lint
+uv run mypy                               # statik tip denetimi (strict)
+uv run bandit -c pyproject.toml -r src    # güvenlik taraması
+uv run radon cc src -s -a                 # karmaşıklık
+uv run pytest -m live                     # gerçek Ollama ile duman testleri
+```
+
+## Klasör yapısı
+
+```
+src/promptguard/     kaynak kod (domain / application / infrastructure / cli)
+tests/               unit, integration, e2e, security, architecture, performance, live testleri
+examples/            offline demo ve gerçek model karşılaştırma suite'leri
+docs/                ders dokümanları ve kanıtlar
+.github/workflows/   CI (lint, tip, güvenlik, test matrisi, paket/Docker) ve mutasyon testi
+```
