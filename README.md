@@ -164,7 +164,8 @@ Inside the container, point `provider.base_url` at `http://host.docker.internal:
 ## Engineering quality
 
 This repository is also a **Software Quality** course project, so quality is a feature, not an
-afterthought. Course documents are in Turkish under [`docs/`](docs/).
+afterthought. Course documents are in Turkish under [`docs/`](docs/); the
+[quality report](docs/05-kalite-raporu.md) summarises every metric against its target.
 
 | Practice | How | Gate |
 |---|---|---|
