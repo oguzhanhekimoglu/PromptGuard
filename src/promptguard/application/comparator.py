@@ -86,7 +86,12 @@ def compare(baseline: RunResult, current: RunResult, *, tolerance: float = 0.0) 
                 CaseDiff(key, _classify(old, case, tolerance), old.pass_rate, case.pass_rate)
             )
     diffs += [CaseDiff(k, "removed", c.pass_rate, None) for k, c in base.items() if k not in curr]
+    return Comparison(
+        tolerance=tolerance, diffs=tuple(diffs), warnings=tuple(_warnings(baseline, current))
+    )
 
+
+def _warnings(baseline: RunResult, current: RunResult) -> list[str]:
     warnings: list[str] = []
     if baseline.interrupted:
         warnings.append("the baseline run was interrupted; some cases may be missing")
@@ -97,4 +102,4 @@ def compare(baseline: RunResult, current: RunResult, *, tolerance: float = 0.0) 
             f"runs were made with different PromptGuard versions "
             f"({baseline.promptguard_version} vs {current.promptguard_version})"
         )
-    return Comparison(tolerance=tolerance, diffs=tuple(diffs), warnings=tuple(warnings))
+    return warnings

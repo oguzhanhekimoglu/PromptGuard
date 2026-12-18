@@ -18,6 +18,8 @@ class ExitCode(IntEnum):
     """Invalid command-line usage or configuration."""
     PROVIDER_UNAVAILABLE = 3
     """The LLM provider could not be reached or a model is missing."""
+    INTERNAL_ERROR = 4
+    """An unexpected error inside PromptGuard (a bug); rerun with ``--debug``."""
     INTERRUPTED = 130
     """The run was interrupted by the user (Ctrl+C)."""
 

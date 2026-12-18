@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>PromptGuard report - {{ result.suite }}</title>
+<style>
+  :root { --ok:#1a7f37; --bad:#cf222e; --warn:#9a6700; --muted:#57606a; --line:#d0d7de; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:#1f2328;
+         max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; min-width: 120px; }
+  .card b { display: block; font-size: 24px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left;
+           vertical-align: top; }
+  th { font-weight: 600; } td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .passed { color: var(--ok); font-weight: 600; } .failed, .regression { color: var(--bad);
+  font-weight: 600; } .error { color: var(--warn); font-weight: 600; }
+  .improvement { color: var(--ok); }
+  details { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; padding: 8px 12px; }
+  summary { cursor: pointer; }
+  pre { background: #f6f8fa; padding: 10px; border-radius: 6px; white-space: pre-wrap;
+        word-break: break-word; margin: 6px 0; }
+  ul { margin: 4px 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<h1>PromptGuard report</h1>
+<div class="muted">{{ result.suite }} &middot; {{ result.started_at.strftime("%Y-%m-%d %H:%M UTC") }}
+ &middot; PromptGuard {{ result.promptguard_version }}
+ {% if result.interrupted %}&middot; <span class="error">interrupted</span>{% endif %}</div>
+
+<div class="cards">
+  <div class="card"><b>{{ result.summary.total }}</b>cases</div>
+  <div class="card passed"><b>{{ result.summary.passed }}</b>passed</div>
+  <div class="card failed"><b>{{ result.summary.failed }}</b>failed</div>
+  <div class="card error"><b>{{ result.summary.errored }}</b>errors</div>
+  <div class="card"><b>{{ "%.1f" | format(result.duration_s) }}s</b>duration</div>
+</div>
+
+{% if variants | length > 1 %}
+<h2>Variant comparison</h2>
+<table>
+  <tr><th>Test</th>{% for v in variants %}<th>{{ v }}</th>{% endfor %}</tr>
+  {% for name in case_names %}
+  <tr><td>{{ name }}</td>
+    {% for v in variants %}{% set c = matrix.get((v, name)) %}
+    <td class="num {{ c.status if c else '' }}">{{ "%.0f%%" | format(c.pass_rate * 100) if c else "-" }}</td>
+    {% endfor %}</tr>
+  {% endfor %}
+  <tr><th>Pass rate</th>{% for v in variants %}<th class="num">{{ "%.0f%%" | format(variant_rates[v] * 100) }}</th>{% endfor %}</tr>
+  <tr><th>Mean latency</th>{% for v in variants %}<th class="num">{{ variant_latency[v] }}</th>{% endfor %}</tr>
+</table>
+{% endif %}
+
+{% if comparison %}
+<h2>Baseline comparison</h2>
+{% for w in comparison.warnings %}<p class="error">warning: {{ w }}</p>{% endfor %}
+<table>
+  <tr><th>Change</th><th>Case</th><th class="num">Baseline</th><th class="num">Current</th></tr>
+  {% for d in comparison.diffs if d.change != "unchanged" %}
+  <tr><td class="{{ d.change }}">{{ d.change }}</td><td>{{ d.key }}</td>
+      <td class="num">{{ "-" if d.baseline_rate is none else "%.0f%%" | format(d.baseline_rate * 100) }}</td>
+      <td class="num">{{ "-" if d.current_rate is none else "%.0f%%" | format(d.current_rate * 100) }}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">No changes against the baseline.</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>Cases</h2>
+{% for c in result.cases %}
+<details{% if c.status != "passed" %} open{% endif %}>
+  <summary><span class="{{ c.status }}">{{ c.status | upper }}</span>
+    {{ c.variant }} :: {{ c.case }}
+    <span class="muted">&middot; {{ "%.0f%%" | format(c.pass_rate * 100) }} of {{ c.attempts | length }}
+    attempt(s) &middot; threshold {{ "%.0f%%" | format(c.pass_threshold * 100) }}
+    &middot; prompt {{ c.prompt }}</span></summary>
+  {% for a in c.attempts %}
+  <p><b>Attempt {{ a.index + 1 }}</b>
+     {% if a.latency_ms is not none %}<span class="muted">{{ "%.0f" | format(a.latency_ms) }} ms</span>{% endif %}</p>
+  {% if a.error %}<p class="error">{{ a.error }}</p>{% endif %}
+  {% if a.output %}<pre>{{ a.output }}</pre>{% endif %}
+  <ul>
+  {% for r in a.assertions %}
+    <li><span class="{{ 'passed' if r.passed else 'failed' }}">{{ "pass" if r.passed else "fail" }}</span>
+        <code>{{ r.type }}</code> {{ r.reason }}</li>
+  {% endfor %}
+  </ul>
+  {% endfor %}
+</details>
+{% endfor %}
+</body>
+</html>

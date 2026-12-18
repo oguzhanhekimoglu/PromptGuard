@@ -1,56 +1,327 @@
-"""End-to-end tests for the command-line interface."""
+"""End-to-end tests of the command-line interface (FR-03, FR-30..FR-38, NFR-09, NFR-10)."""
 
+import json
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from promptguard import __version__
 from promptguard.cli import _version_callback, app
+from promptguard.errors import ExitCode
 
 runner = CliRunner()
 
+ROOT = Path(__file__).resolve().parents[2]
+OFFLINE_DEMO = ROOT / "examples" / "offline-demo" / "promptguard.yaml"
+REAL_DEMO = ROOT / "examples" / "support-tickets" / "promptguard.yaml"
 
-@pytest.mark.req("FR-36")
-@pytest.mark.parametrize("flag", ["--version", "-V"])
-def test_version_flag_prints_version(flag: str) -> None:
-    result = runner.invoke(app, [flag])
-
-    assert result.exit_code == 0
-    assert result.stdout.strip() == f"promptguard {__version__}"
-
-
-@pytest.mark.req("FR-36")
-@pytest.mark.req("NFR-10")
-def test_help_lists_usage() -> None:
-    result = runner.invoke(app, ["--help"])
-
-    assert result.exit_code == 0
-    assert "Usage" in result.stdout
-    assert "--version" in result.stdout
-
-
-@pytest.mark.req("FR-36")
-def test_module_entry_point_runs() -> None:
-    """``python -m promptguard`` behaves like the installed script."""
-    completed = subprocess.run(
-        [sys.executable, "-m", "promptguard", "--version"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-    assert completed.returncode == 0
-    assert completed.stdout.strip() == f"promptguard {__version__}"
+FAKE_SUITE = """
+version: 1
+provider:
+  type: fake
+  responses: { "refund": "billing", "crash": "technical" }
+  default_response: other
+defaults: { model: fake }
+prompts:
+  classify: { user: "Ticket: {{ ticket }}" }
+tests:
+  - name: refund
+    prompt: classify
+    tags: [smoke]
+    vars: { ticket: refund please }
+    assert: [{ type: contains, value: billing }]
+  - name: crash
+    prompt: classify
+    vars: { ticket: app crash }
+    assert: [{ type: contains, value: technical }]
+"""
 
 
-def test_version_callback_is_noop_without_flag() -> None:
-    _version_callback(value=False)
+def _write(path: Path, text: str) -> Path:
+    path.write_text(text, encoding="utf-8")
+    return path
 
 
-def test_version_is_semver_like() -> None:
-    parts = __version__.split(".")
+@pytest.fixture
+def suite(tmp_path: Path) -> Path:
+    return _write(tmp_path / "suite.yaml", FAKE_SUITE)
 
-    assert len(parts) >= 3
-    assert parts[0].isdigit()
+
+def _break_refund(suite: Path) -> Path:
+    data = yaml.safe_load(suite.read_text(encoding="utf-8"))
+    data["provider"]["responses"]["refund"] = "other"
+    return _write(suite.with_name("broken.yaml"), yaml.safe_dump(data))
+
+
+class TestGlobalOptions:
+    @pytest.mark.req("FR-36")
+    @pytest.mark.parametrize("flag", ["--version", "-V"])
+    def test_version_flag_prints_version(self, flag: str) -> None:
+        result = runner.invoke(app, [flag])
+
+        assert result.exit_code == 0
+        assert result.stdout.strip() == f"promptguard {__version__}"
+
+    @pytest.mark.req("FR-36")
+    @pytest.mark.req("NFR-10")
+    def test_help_lists_all_commands(self) -> None:
+        result = runner.invoke(app, ["--help"])
+
+        assert result.exit_code == 0
+        for command in ("run", "validate", "compare", "init"):
+            assert command in result.stdout
+
+    @pytest.mark.req("NFR-10")
+    @pytest.mark.parametrize("command", ["run", "validate", "compare", "init"])
+    def test_every_command_has_help(self, command: str) -> None:
+        result = runner.invoke(app, [command, "--help"])
+
+        assert result.exit_code == 0
+        assert "Usage" in result.stdout
+
+    @pytest.mark.req("FR-36")
+    def test_module_entry_point_runs(self) -> None:
+        """``python -m promptguard`` behaves like the installed script."""
+        completed = subprocess.run(
+            [sys.executable, "-m", "promptguard", "--version"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert completed.returncode == 0
+        assert completed.stdout.strip() == f"promptguard {__version__}"
+
+    def test_version_callback_is_noop_without_flag(self) -> None:
+        _version_callback(value=False)
+
+
+@pytest.mark.req("FR-03")
+class TestValidate:
+    def test_valid_suite(self, suite: Path) -> None:
+        result = runner.invoke(app, ["validate", str(suite)])
+
+        assert result.exit_code == ExitCode.OK
+        assert "2 test(s), 1 variant(s), 2 job(s)" in result.stdout
+
+    @pytest.mark.req("FR-02")
+    @pytest.mark.req("NFR-09")
+    def test_invalid_suite_exit_code_and_message(self, suite: Path) -> None:
+        _write(suite, FAKE_SUITE.replace("type: contains", "type: contans", 1))
+
+        result = runner.invoke(app, ["validate", str(suite)])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "tests[0].assert[0]" in result.stderr
+        assert "'contans'" in result.stderr
+        assert "Traceback" not in result.output
+
+    def test_missing_file(self, tmp_path: Path) -> None:
+        result = runner.invoke(app, ["validate", str(tmp_path / "nope.yaml")])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "File not found" in result.stderr
+
+    @pytest.mark.parametrize("example", [OFFLINE_DEMO, REAL_DEMO], ids=["offline", "ollama"])
+    def test_shipped_examples_are_valid(self, example: Path) -> None:
+        assert runner.invoke(app, ["validate", str(example)]).exit_code == ExitCode.OK
+
+
+@pytest.mark.req("FR-24")
+class TestRun:
+    @pytest.mark.req("FR-37")
+    def test_passing_suite_exits_zero(self, suite: Path) -> None:
+        result = runner.invoke(app, ["run", str(suite)])
+
+        assert result.exit_code == ExitCode.OK, result.output
+        assert "2 passed of 2" in result.stdout
+
+    @pytest.mark.req("FR-37")
+    def test_failing_suite_exits_one(self, suite: Path) -> None:
+        result = runner.invoke(app, ["run", str(_break_refund(suite))])
+
+        assert result.exit_code == ExitCode.FAILED
+        assert "1 passed, 1 failed of 2" in result.stdout
+        assert "does not contain 'billing'" in result.stdout
+
+    @pytest.mark.req("FR-05")
+    def test_tag_and_filter(self, suite: Path) -> None:
+        by_tag = runner.invoke(app, ["run", str(suite), "--tag", "smoke"])
+        by_name = runner.invoke(app, ["run", str(suite), "-k", "CRASH"])
+
+        assert "1 passed of 1" in by_tag.stdout
+        assert "fake :: refund" in by_tag.stdout
+        assert "fake :: crash" in by_name.stdout
+
+    def test_nothing_selected_is_a_usage_error(self, suite: Path) -> None:
+        result = runner.invoke(app, ["run", str(suite), "--tag", "nope"])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "No test cases match" in result.stderr
+
+    @pytest.mark.req("FR-30")
+    @pytest.mark.req("FR-34")
+    @pytest.mark.req("FR-35")
+    def test_writes_all_reports(self, suite: Path, tmp_path: Path) -> None:
+        out = tmp_path / "out"
+
+        result = runner.invoke(
+            app,
+            [
+                "run",
+                str(suite),
+                "-o",
+                str(out / "result.json"),
+                "--html",
+                str(out / "report.html"),
+                "--junit",
+                str(out / "junit.xml"),
+                "-j",
+                "2",
+            ],
+        )
+
+        assert result.exit_code == ExitCode.OK, result.output
+        data = json.loads((out / "result.json").read_text(encoding="utf-8"))
+        assert data["schema_version"] == 1
+        assert data["summary"]["passed"] == 2
+        assert "PromptGuard report" in (out / "report.html").read_text(encoding="utf-8")
+        assert "<testsuites" in (out / "junit.xml").read_text(encoding="utf-8")
+
+    @pytest.mark.req("FR-32")
+    def test_baseline_detects_regression(self, suite: Path, tmp_path: Path) -> None:
+        baseline = tmp_path / "baseline.json"
+        assert runner.invoke(app, ["run", str(suite), "-o", str(baseline)]).exit_code == 0
+
+        result = runner.invoke(app, ["run", str(_break_refund(suite)), "-b", str(baseline)])
+
+        assert result.exit_code == ExitCode.FAILED
+        assert "REGRESSION" in result.stdout
+        assert "1 regression(s)" in result.stdout
+
+    def test_invalid_baseline_is_reported_before_running(self, suite: Path, tmp_path: Path) -> None:
+        bogus = _write(tmp_path / "bogus.json", "{}")
+
+        result = runner.invoke(app, ["run", str(suite), "-b", str(bogus)])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "not a PromptGuard result file" in result.stderr
+
+    @pytest.mark.req("FR-13")
+    @pytest.mark.req("FR-37")
+    def test_unreachable_provider_exits_three(self, suite: Path) -> None:
+        data = yaml.safe_load(FAKE_SUITE)
+        data["provider"] = {"type": "ollama", "base_url": "http://127.0.0.1:9", "max_retries": 0}
+        _write(suite, yaml.safe_dump(data))
+
+        result = runner.invoke(app, ["run", str(suite)])
+
+        assert result.exit_code == ExitCode.PROVIDER_UNAVAILABLE
+        assert "Cannot reach Ollama" in result.stderr
+        assert "ollama serve" in result.stderr
+
+    def test_offline_demo_passes(self, tmp_path: Path) -> None:
+        result = runner.invoke(
+            app, ["run", str(OFFLINE_DEMO), "--html", str(tmp_path / "demo.html")]
+        )
+
+        assert result.exit_code == ExitCode.OK, result.output
+        assert "3 passed of 3" in result.stdout
+
+    @pytest.mark.req("NFR-09")
+    def test_unexpected_error_is_summarised(
+        self, suite: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def explode(*_: object, **__: object) -> None:
+            raise RuntimeError("kaboom")
+
+        monkeypatch.setattr("promptguard.cli.load_suite", explode)
+
+        plain = runner.invoke(app, ["run", str(suite)])
+        debug = runner.invoke(app, ["--debug", "run", str(suite)])
+
+        assert plain.exit_code == ExitCode.INTERNAL_ERROR
+        assert "Unexpected error: RuntimeError: kaboom" in plain.stderr
+        assert "Traceback" not in plain.stderr
+        assert "Traceback" in debug.stderr
+
+    def test_keyboard_interrupt_exit_code(
+        self, suite: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def interrupt(*_: object, **__: object) -> None:
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr("promptguard.cli.load_suite", interrupt)
+
+        result = runner.invoke(app, ["run", str(suite)])
+
+        assert result.exit_code == ExitCode.INTERRUPTED
+
+
+@pytest.mark.req("FR-31")
+class TestCompare:
+    def _runs(self, suite: Path, tmp_path: Path) -> tuple[Path, Path]:
+        good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+        runner.invoke(app, ["run", str(suite), "-o", str(good)])
+        runner.invoke(app, ["run", str(_break_refund(suite)), "-o", str(bad)])
+        return good, bad
+
+    def test_regression_exits_one(self, suite: Path, tmp_path: Path) -> None:
+        good, bad = self._runs(suite, tmp_path)
+
+        result = runner.invoke(app, ["compare", str(good), str(bad)])
+
+        assert result.exit_code == ExitCode.FAILED
+        assert "REGRESSION" in result.stdout
+
+    def test_improvement_exits_zero(self, suite: Path, tmp_path: Path) -> None:
+        good, bad = self._runs(suite, tmp_path)
+
+        result = runner.invoke(app, ["compare", str(bad), str(good)])
+
+        assert result.exit_code == ExitCode.OK
+        assert "IMPROVEMENT" in result.stdout
+
+    def test_tolerance_option(self, suite: Path, tmp_path: Path) -> None:
+        good, bad = self._runs(suite, tmp_path)
+
+        result = runner.invoke(app, ["compare", str(good), str(bad), "--tolerance", "1"])
+
+        assert result.exit_code == ExitCode.OK
+
+    def test_tolerance_out_of_range(self, suite: Path, tmp_path: Path) -> None:
+        good, bad = self._runs(suite, tmp_path)
+
+        result = runner.invoke(app, ["compare", str(good), str(bad), "--tolerance", "2"])
+
+        assert result.exit_code == ExitCode.USAGE
+
+
+@pytest.mark.req("FR-38")
+class TestInit:
+    def test_creates_valid_suite(self, tmp_path: Path) -> None:
+        path = tmp_path / "new" / "promptguard.yaml"
+
+        result = runner.invoke(app, ["init", str(path)])
+
+        assert result.exit_code == ExitCode.OK
+        assert runner.invoke(app, ["validate", str(path)]).exit_code == ExitCode.OK
+
+    def test_does_not_overwrite_without_force(self, tmp_path: Path) -> None:
+        path = _write(tmp_path / "promptguard.yaml", "mine")
+
+        result = runner.invoke(app, ["init", str(path)])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "--force" in result.stderr
+        assert path.read_text(encoding="utf-8") == "mine"
+
+    def test_force_overwrites(self, tmp_path: Path) -> None:
+        path = _write(tmp_path / "promptguard.yaml", "mine")
+
+        assert runner.invoke(app, ["init", str(path), "--force"]).exit_code == ExitCode.OK
+        assert path.read_text(encoding="utf-8") != "mine"

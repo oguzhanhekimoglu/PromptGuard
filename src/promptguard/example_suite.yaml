@@ -1,0 +1,62 @@
+# PromptGuard example suite - created by `promptguard init`.
+# Docs: https://github.com/oguzhanhekimoglu/PromptGuard
+#
+#   promptguard validate promptguard.yaml      # check this file, no model calls
+#   promptguard run promptguard.yaml -o baseline.json
+#   promptguard run promptguard.yaml --baseline baseline.json --html report.html
+
+version: 1
+description: Support ticket classifier
+
+provider:
+  type: ollama
+  base_url: http://localhost:11434
+  timeout_s: 120
+
+defaults:
+  model: llama3.2            # any model from `ollama list`
+  options: { temperature: 0, seed: 42 }
+  repeat: 3                  # LLMs are non-deterministic: run each case 3 times
+  pass_threshold: 0.66       # ... and require at least 2 of 3 to pass
+
+# Uncomment to compare models side by side:
+# variants:
+#   - model: llama3.2
+#   - model: llama3.1:8b
+
+# Needed only by `judge` assertions:
+# judge:
+#   model: llama3.1:8b
+
+prompts:
+  classify:
+    system: |
+      You classify customer support tickets.
+      Reply with JSON only: {"category": "billing" | "technical" | "other", "urgent": true | false}
+    user: "Ticket: {{ ticket }}"
+
+tests:
+  - name: double charge is urgent billing
+    prompt: classify
+    tags: [smoke]
+    vars: { ticket: "I was charged twice this month, please refund me today!" }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [category, urgent]
+          properties:
+            category: { enum: [billing, technical, other] }
+            urgent: { type: boolean }
+      - type: contains
+        value: billing
+
+  - name: crash report is technical
+    prompt: classify
+    vars: { ticket: "The app crashes every time I open the settings page." }
+    assert:
+      - type: is_json
+      - type: contains
+        value: technical
+      - type: latency
+        max_ms: 30000

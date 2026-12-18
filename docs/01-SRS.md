@@ -207,7 +207,7 @@ flowchart LR
 | ID | Gereksinim | Öncelik |
 |---|---|---|
 | FR-36 | CLI şu komutları sunmalıdır: `run`, `validate`, `compare`, `init`, `--version`, `--help`. | M |
-| FR-37 | Çıkış kodları: `0` tüm testler başarılı / regresyon yok; `1` başarısız test veya regresyon var; `2` kullanım ya da yapılandırma hatası; `3` sağlayıcıya erişilemiyor. | M |
+| FR-37 | Çıkış kodları: `0` tüm testler başarılı / regresyon yok; `1` başarısız test veya regresyon var; `2` kullanım ya da yapılandırma hatası; `3` sağlayıcıya erişilemiyor; `4` beklenmeyen iç hata (hata ayıklama için `--debug`); `130` kullanıcı tarafından kesildi. | M |
 | FR-38 | `promptguard init` komutu, çalıştırılabilir örnek bir suite dosyası oluşturmalı; mevcut dosyanın üzerine `--force` olmadan yazmamalıdır. | S |
 
 ---

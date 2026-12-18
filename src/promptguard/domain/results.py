@@ -81,6 +81,17 @@ class CaseResult(_Frozen):
         latencies = [a.latency_ms for a in self.attempts if a.latency_ms is not None]
         return sum(latencies) / len(latencies) if latencies else None
 
+    def failure_reasons(self) -> list[str]:
+        """Why the first failing attempt failed, one line per failed assertion or error."""
+        for attempt in self.attempts:
+            if attempt.passed:
+                continue
+            prefix = f"attempt {attempt.index + 1}"
+            if attempt.error:
+                return [f"{prefix}: {attempt.error}"]
+            return [f"{prefix}: {a.type}: {a.reason}" for a in attempt.assertions if not a.passed]
+        return []
+
 
 class Summary(_Frozen):
     """Counts of case statuses."""

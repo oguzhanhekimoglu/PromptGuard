@@ -1,10 +1,30 @@
-"""Command-line interface for PromptGuard (interface layer)."""
+"""Command-line interface for PromptGuard (interface layer, FR-36..FR-38)."""
 
+import traceback
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from importlib import resources
+from pathlib import Path
 from typing import Annotated
 
 import typer
+from rich.console import Console
+from rich.markup import escape
 
 from promptguard import __version__
+from promptguard.application.comparator import Comparison, compare
+from promptguard.application.runner import SuiteRunner
+from promptguard.domain.results import CaseResult, RunResult
+from promptguard.errors import ConfigError, ExitCode, PromptGuardError
+from promptguard.infrastructure.loader import load_result, load_suite, save_result
+from promptguard.infrastructure.providers import create_provider
+from promptguard.infrastructure.reporters.console import (
+    print_case_progress,
+    print_comparison,
+    print_run,
+)
+from promptguard.infrastructure.reporters.html import write_html
+from promptguard.infrastructure.reporters.junit import write_junit
 
 app = typer.Typer(
     name="promptguard",
@@ -12,7 +32,18 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_enable=False,
+    rich_markup_mode=None,
 )
+
+out = Console(highlight=False)
+err = Console(stderr=True, highlight=False)
+
+
+class _State:
+    debug = False
+
+
+state = _State()
 
 
 def _version_callback(value: bool) -> None:
@@ -34,5 +65,172 @@ def main(
             help="Show the version and exit.",
         ),
     ] = False,
+    debug: Annotated[
+        bool, typer.Option("--debug", help="Show full tracebacks for unexpected errors.")
+    ] = False,
 ) -> None:
     """PromptGuard: catch quality regressions when prompts or models change."""
+    state.debug = debug
+
+
+@contextmanager
+def _user_errors() -> Iterator[None]:
+    """Turn errors into a short message and an exit code instead of a traceback (NFR-09)."""
+    try:
+        yield
+    except (typer.Exit, typer.Abort):
+        raise
+    except PromptGuardError as exc:
+        err.print(f"[bold red]Error:[/] {escape(exc.message)}")
+        for issue in getattr(exc, "issues", []):
+            err.print(f"  - {escape(issue)}")
+        if exc.hint:
+            err.print(f"[dim]Hint: {escape(exc.hint)}[/]")
+        raise typer.Exit(exc.exit_code) from exc
+    except KeyboardInterrupt as exc:
+        err.print("[yellow]Interrupted.[/]")
+        raise typer.Exit(ExitCode.INTERRUPTED) from exc
+    except Exception as exc:
+        if state.debug:
+            err.print(traceback.format_exc(), markup=False)
+        err.print(f"[bold red]Unexpected error:[/] {escape(f'{type(exc).__name__}: {exc}')}")
+        err.print("[dim]Re-run with --debug for the full traceback and please report it.[/]")
+        raise typer.Exit(ExitCode.INTERNAL_ERROR) from exc
+
+
+SuiteArg = Annotated[
+    Path, typer.Argument(help="Suite file to use.", dir_okay=False, show_default=True)
+]
+
+
+def _progress(case: CaseResult) -> None:
+    print_case_progress(out, case)
+
+
+@app.command()
+def run(
+    suite_path: SuiteArg = Path("promptguard.yaml"),
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Save results as JSON (FR-30).")
+    ] = None,
+    html: Annotated[Path | None, typer.Option(help="Write an HTML report.")] = None,
+    junit: Annotated[Path | None, typer.Option(help="Write a JUnit XML report for CI.")] = None,
+    baseline: Annotated[
+        Path | None, typer.Option("--baseline", "-b", help="Compare with this result JSON.")
+    ] = None,
+    tolerance: Annotated[
+        float,
+        typer.Option(min=0, max=1, help="Pass-rate drop allowed before it counts as regression."),
+    ] = 0.0,
+    tag: Annotated[
+        list[str] | None, typer.Option("--tag", "-t", help="Only run cases with this tag.")
+    ] = None,
+    name_filter: Annotated[
+        str | None, typer.Option("--filter", "-k", help="Only run cases whose name contains this.")
+    ] = None,
+    concurrency: Annotated[
+        int, typer.Option("--concurrency", "-j", min=1, max=32, help="Parallel jobs.")
+    ] = 1,
+) -> None:
+    """Run a suite and report the results."""
+    with _user_errors():
+        suite = load_suite(suite_path)
+        baseline_result = load_result(baseline) if baseline else None
+        cases = suite.select(tags=set(tag or ()), name_contains=name_filter)
+        if not cases:
+            raise ConfigError("No test cases match the given --tag/--filter.")
+
+        provider = create_provider(suite.provider)
+        provider.check_models(suite.models_in_use())
+        variants = suite.effective_variants()
+        out.print(
+            f"Running {len(cases)} case(s) x {len(variants)} variant(s) "
+            f"from {escape(str(suite_path))}"
+        )
+        runner = SuiteRunner(
+            provider, embedder=provider, concurrency=concurrency, on_case_done=_progress
+        )
+        result = runner.run(suite, suite_name=str(suite_path), cases=cases)
+
+        comparison = (
+            compare(baseline_result, result, tolerance=tolerance) if baseline_result else None
+        )
+        _write_reports(result, comparison, output=output, html=html, junit=junit)
+        out.print()
+        print_run(out, result)
+        if comparison:
+            print_comparison(out, comparison)
+
+    if result.interrupted:
+        raise typer.Exit(ExitCode.INTERRUPTED)
+    if not result.ok or (comparison and comparison.has_regressions):
+        raise typer.Exit(ExitCode.FAILED)
+
+
+def _write_reports(
+    result: RunResult,
+    comparison: Comparison | None,
+    *,
+    output: Path | None,
+    html: Path | None,
+    junit: Path | None,
+) -> None:
+    writers: list[tuple[Path | None, Callable[[Path], None]]] = [
+        (output, lambda p: save_result(result, p)),
+        (html, lambda p: write_html(result, p, comparison)),
+        (junit, lambda p: write_junit(result, p)),
+    ]
+    for path, write in writers:
+        if path is not None:
+            write(path)
+            out.print(f"[dim]Wrote {escape(str(path))}[/]")
+
+
+@app.command()
+def validate(suite_path: SuiteArg = Path("promptguard.yaml")) -> None:
+    """Check a suite file without calling any model (FR-03)."""
+    with _user_errors():
+        suite = load_suite(suite_path)
+    variants = suite.effective_variants()
+    out.print(
+        f"[green]OK[/] {escape(str(suite_path))}: {len(suite.tests)} test(s), "
+        f"{len(variants)} variant(s), {len(suite.tests) * len(variants)} job(s)"
+    )
+    out.print(f"Models: {escape(', '.join(suite.models_in_use()))}")
+
+
+@app.command(name="compare")
+def compare_command(
+    baseline: Annotated[Path, typer.Argument(help="Reference result JSON.", dir_okay=False)],
+    current: Annotated[Path, typer.Argument(help="Result JSON to check.", dir_okay=False)],
+    tolerance: Annotated[
+        float,
+        typer.Option(min=0, max=1, help="Pass-rate drop allowed before it counts as regression."),
+    ] = 0.0,
+) -> None:
+    """Compare two saved runs and fail on regressions (FR-31)."""
+    with _user_errors():
+        comparison = compare(load_result(baseline), load_result(current), tolerance=tolerance)
+    print_comparison(out, comparison)
+    if comparison.has_regressions:
+        raise typer.Exit(ExitCode.FAILED)
+
+
+@app.command()
+def init(
+    path: Annotated[Path, typer.Argument(help="Where to create the suite.", dir_okay=False)] = Path(
+        "promptguard.yaml"
+    ),
+    force: Annotated[
+        bool, typer.Option("--force", "-f", help="Overwrite an existing file.")
+    ] = False,
+) -> None:
+    """Create an example suite to start from (FR-38)."""
+    with _user_errors():
+        if path.exists() and not force:
+            raise ConfigError(f"{path} already exists.", hint="Use --force to overwrite it.")
+        template = resources.files("promptguard").joinpath("example_suite.yaml")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
+    out.print(f"[green]Created[/] {escape(str(path))}")
+    out.print(f"Next: promptguard validate {path}  then  promptguard run {path}")
