@@ -60,10 +60,10 @@ def print_run(console: Console, result: RunResult) -> None:
 
 def _results_table(result: RunResult) -> Table:
     table = Table(title=f"PromptGuard - {escape(result.suite)}", title_justify="left")
-    table.add_column("Status")
+    table.add_column("Status", no_wrap=True)
     table.add_column("Variant", overflow="fold")
     table.add_column("Test", overflow="fold")
-    table.add_column("Pass rate", justify="right")
+    table.add_column("Pass rate", justify="right", no_wrap=True)
     table.add_column("Latency", justify="right")
     for case in result.cases:
         table.add_row(
@@ -105,7 +105,7 @@ def print_comparison(console: Console, comparison: Comparison) -> None:
     changed = [d for d in comparison.diffs if d.change != "unchanged"]
     if changed:
         table = Table(show_header=True)
-        table.add_column("Change")
+        table.add_column("Change", no_wrap=True)
         table.add_column("Case", overflow="fold")
         table.add_column("Baseline", justify="right")
         table.add_column("Current", justify="right")
