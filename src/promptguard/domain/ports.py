@@ -1,0 +1,69 @@
+"""Ports: the interfaces the domain needs from the outside world (FR-14).
+
+Concrete adapters (Ollama, the fake provider) live in ``promptguard.infrastructure`` and are
+injected at runtime, which keeps the domain testable without a real LLM (constraint K-5).
+"""
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Literal, Protocol, runtime_checkable
+
+Role = Literal["system", "user", "assistant"]
+
+
+@dataclass(frozen=True, slots=True)
+class Message:
+    """A single chat message sent to a model."""
+
+    role: Role
+    content: str
+
+
+@dataclass(frozen=True, slots=True)
+class GenerationRequest:
+    """Everything a provider needs to produce one completion."""
+
+    model: str
+    messages: tuple[Message, ...]
+    options: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class Completion:
+    """A model response together with its measured cost."""
+
+    text: str
+    model: str
+    latency_ms: float
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+
+
+@runtime_checkable
+class LLMProvider(Protocol):
+    """Something that turns a :class:`GenerationRequest` into a :class:`Completion`."""
+
+    def generate(self, request: GenerationRequest) -> Completion:
+        """Generate a completion.
+
+        Raises:
+            ProviderError: The request failed after all retries.
+        """
+        ...  # pragma: no cover
+
+    def check_models(self, models: Iterable[str]) -> None:
+        """Verify that the provider is reachable and every model is available.
+
+        Raises:
+            ProviderUnavailableError: The provider is down or a model is missing.
+        """
+        ...  # pragma: no cover
+
+
+@runtime_checkable
+class Embedder(Protocol):
+    """Something that maps texts to embedding vectors."""
+
+    def embed(self, texts: Sequence[str], *, model: str) -> list[list[float]]:
+        """Return one embedding vector per input text, in order."""
+        ...  # pragma: no cover

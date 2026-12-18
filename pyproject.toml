@@ -24,6 +24,7 @@ classifiers = [
 dependencies = [
     "httpx>=0.29.0",
     "jinja2>=3.1.6",
+    "jsonschema>=4.26.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
     "rich>=15.0.0",
@@ -72,6 +73,8 @@ select = [
 ignore = [
     "D203",  # conflicts with D211
     "D213",  # conflicts with D212
+    "D107",  # __init__ args are documented in the class docstring (Google style)
+    "RUF001", "RUF002", "RUF003",  # Turkish text legitimately uses ı and İ
 ]
 
 [tool.ruff.lint.mccabe]
@@ -142,5 +145,6 @@ dev = [
     "radon>=6.0.1",
     "respx>=0.23.1",
     "ruff>=0.17.8",
+    "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml>=6.0.12.20261217",
 ]
