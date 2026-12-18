@@ -1,107 +1,188 @@
 # PromptGuard
 
 [![CI](https://github.com/oguzhanhekimoglu/PromptGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/oguzhanhekimoglu/PromptGuard/actions/workflows/ci.yml)
+[![Mutation testing](https://github.com/oguzhanhekimoglu/PromptGuard/actions/workflows/mutation.yml/badge.svg)](https://github.com/oguzhanhekimoglu/PromptGuard/actions/workflows/mutation.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![Coverage](https://img.shields.io/badge/coverage-99%25-brightgreen)
 ![Typed](https://img.shields.io/badge/typing-mypy%20strict-informational)
-![Lint](https://img.shields.io/badge/lint-ruff-261230)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-> **Regression testing for LLM prompts.** Write pytest-style test suites in YAML, run them against local
-> models via [Ollama](https://ollama.com), and fail your CI when a prompt tweak or a model swap silently
-> makes your app worse.
-
-> [!NOTE]
-> PromptGuard is in early development (pre-alpha). The feature list below is the roadmap defined in the
-> [requirements specification](docs/01-SRS.md); the [changelog](CHANGELOG.md) tracks what is implemented.
+> **Regression testing for LLM prompts.** Write pytest-style test suites in YAML, run them against
+> local models via [Ollama](https://ollama.com), and fail your CI when a prompt tweak or a model swap
+> silently makes your app worse.
 
 ## Why
 
-Classic unit tests assume `same input → same output`. LLM apps break that assumption:
+Classic unit tests assume *same input → same output*. LLM apps break that assumption:
 
 - outputs are **non-deterministic**,
-- a one-word prompt change or a model downgrade (`llama3.1:8b` → `llama3.2:1b`) can **quietly** degrade quality,
-- "correct" often means *semantically similar*, *valid JSON*, or *meets a rubric* — not string equality.
+- a one-word prompt change or a smaller model can **quietly** degrade quality,
+- "correct" usually means *valid JSON*, *semantically close* or *meets a rubric*, not string equality.
 
-PromptGuard brings the discipline of regression testing to prompts and models.
+PromptGuard brings regression testing to prompts and models: repeated runs with pass-rate thresholds,
+structured / semantic / LLM-as-judge assertions, a model × prompt matrix and baseline diffs that turn a
+quality drop into a red CI build.
 
-## Planned features
+## A real run
 
-| Area | Capabilities |
-|---|---|
-| Suites | Declarative YAML, schema validation with precise error paths, tags & filters |
-| Prompts | Jinja2 templates with strict variables, system/user messages |
-| Assertions | `equals`, `contains`, `regex`, length, `is_json`, `json_schema`, `latency`, `similar` (embeddings), `judge` (LLM-as-judge) |
-| Non-determinism | `repeat: n` with `pass_threshold` |
-| Comparison | Model × prompt variant matrix; baseline diff with regression detection |
-| Reports | Rich terminal summary, self-contained HTML, JUnit XML for CI |
-| CI | Meaningful exit codes, GitHub Actions example |
+[`examples/support-tickets`](examples/support-tickets/promptguard.yaml) asks whether a 1B model can
+replace an 8B model for ticket triage. Six cases, three attempts each, on a local GPU:
 
-## Quick look
+| Variant | Cases passed | Median latency |
+|---|---|---|
+| `llama3.1:8b` | **6 / 6** | 2,030 ms |
+| `llama3.2:1b` | **4 / 6** | 317 ms |
 
-```yaml
-# promptguard.yaml
-version: 1
-defaults:
-  model: llama3.1:8b
-  options: { temperature: 0, seed: 42 }
-  repeat: 3
-  pass_threshold: 0.66   # 2 of 3 attempts must pass
+The small model is ~6× faster but misclassifies a crash report and an account question as `billing`:
 
-prompts:
-  classify:
-    system: You classify support tickets. Reply with JSON only.
-    user: "Ticket: {{ ticket }}"
-
-tests:
-  - name: refund request is billing
-    prompt: classify
-    vars: { ticket: "I was charged twice, please refund me." }
-    assert:
-      - type: json_schema
-        schema: { type: object, required: [category] }
-      - type: contains
-        value: '"billing"'
-      - type: judge
-        rubric: "The category is billing and the JSON is valid."
-        min_score: 4
+```text
+FAIL  llama3.2:1b :: app crash is urgent technical         0/3 (0%)
+  - attempt 1: regex: no match for /"category":\s*"technical"/
+FAIL  llama3.2:1b :: password reset is non-urgent account   0/3 (0%)
+  - attempt 1: regex: no match for /"category":\s*"account"/
 ```
 
-```console
-$ promptguard run promptguard.yaml --baseline baseline.json --html report.html
-```
+That is the decision PromptGuard is built for — backed by numbers instead of a few manual chats.
 
-## Installation (development)
+## Quick start
 
-Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
+Requires Python ≥ 3.11, [uv](https://docs.astral.sh/uv/) and a running Ollama.
 
 ```console
 git clone https://github.com/oguzhanhekimoglu/PromptGuard.git
 cd PromptGuard
 uv sync
-uv run promptguard --version
+
+uv run promptguard init                     # writes an example promptguard.yaml
+uv run promptguard validate                 # checks it, no model calls
+uv run promptguard run -o baseline.json     # runs it and saves a baseline
+
+# ...edit a prompt or switch the model, then:
+uv run promptguard run --baseline baseline.json --html report.html
 ```
+
+No GPU at hand? The offline demo uses a built-in fake provider:
+
+```console
+uv run promptguard run examples/offline-demo/promptguard.yaml --html report.html
+```
+
+## Writing a suite
+
+```yaml
+version: 1
+defaults:
+  model: llama3.1:8b
+  options: { temperature: 0, seed: 42 }
+  repeat: 3              # run every case 3 times ...
+  pass_threshold: 0.66   # ... and require at least 2 of 3 to pass
+
+variants:                # optional: compare models / prompt versions side by side
+  - model: llama3.1:8b
+  - model: llama3.2:1b
+  - { model: llama3.1:8b, label: "8b + v2 prompt", prompts: { classify: classify_v2 } }
+
+judge: { model: qwen2.5:14b }   # used by `judge` assertions
+embedding: { model: bge-m3 }    # used by `similar` assertions
+
+prompts:
+  classify:
+    system: You classify support tickets. Reply with JSON only.
+    user: "Ticket: {{ ticket }}"
+  classify_v2:
+    user: "Return {\"category\": ...} for: {{ ticket }}"
+
+tests:
+  - name: refund request is billing
+    prompt: classify
+    tags: [smoke]
+    vars: { ticket: "I was charged twice, please refund me." }
+    assert:
+      - type: json_schema
+        schema: { type: object, required: [category] }
+      - { type: contains, value: '"billing"' }
+      - { type: judge, rubric: "The category is billing and the JSON is valid.", min_score: 4 }
+```
+
+Validation errors point at the exact field:
+
+```text
+Error: promptguard.yaml: invalid suite (1 problem)
+  - tests[0].assert[0]: Input tag 'contans' found using 'type' does not match any of the expected
+    tags: 'equals', 'contains', 'icontains', ...
+```
+
+### Assertions
+
+| Type | Passes when | Parameters |
+|---|---|---|
+| `equals` | output equals the value | `value`, `ignore_case`, `strip` |
+| `contains` / `icontains` | output contains the value (case-insensitive variant handles Turkish İ/ı) | `value` |
+| `not_contains` | output does not contain the value | `value` |
+| `starts_with` | output starts with the value | `value` |
+| `regex` | `re.search` finds the pattern | `pattern`, `ignore_case` |
+| `min_length` / `max_length` | character count within limit | `value` |
+| `is_json` | output is JSON (code fences and surrounding prose are tolerated) | — |
+| `json_schema` | JSON conforms to a JSON Schema (draft 2020-12) | `schema` |
+| `latency` | response time ≤ limit | `max_ms` |
+| `similar` | embedding cosine similarity ≥ threshold | `value`, `threshold` (0.8) |
+| `judge` | judge model scores the output ≥ `min_score` on a 1–5 rubric | `rubric`, `min_score` (4) |
+
+Every assertion accepts `not: true` to invert it. New types are one class plus `@register`.
+
+### Commands and exit codes
+
+| Command | Purpose |
+|---|---|
+| `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [-t TAG] [-k NAME] [-j N]` | run and report |
+| `promptguard validate [SUITE]` | check a suite without calling a model |
+| `promptguard compare BASELINE CURRENT [--tolerance X]` | diff two saved runs |
+| `promptguard init [PATH] [--force]` | create an example suite |
+
+`0` all passed, no regression · `1` failures or regressions · `2` invalid usage or suite ·
+`3` Ollama unreachable or model missing · `4` internal error (`--debug` shows the traceback) ·
+`130` interrupted.
+
+### In CI
+
+```yaml
+- run: uv run promptguard run --baseline baselines/main.json --junit junit.xml --html report.html
+- uses: actions/upload-artifact@v4
+  if: always()
+  with: { name: promptguard-report, path: report.html }
+```
+
+### Docker
+
+```console
+docker build -t promptguard .
+docker run --rm -v "$PWD:/work" promptguard run promptguard.yaml
+```
+
+Inside the container, point `provider.base_url` at `http://host.docker.internal:11434`.
 
 ## Engineering quality
 
-This project doubles as a **Software Quality** course project, so quality is treated as a feature:
+This repository is also a **Software Quality** course project, so quality is a feature, not an
+afterthought. Course documents are in Turkish under [`docs/`](docs/).
 
-| Practice | Tooling | Gate |
+| Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) (ISO/IEC/IEEE 29148), traceable requirement IDs | Every test links to a requirement via `@pytest.mark.req` |
-| Architecture | [Hexagonal / ports & adapters](docs/02-mimari.md) | Architecture tests enforce layer rules |
-| Quality model | [ISO/IEC 25010 plan](docs/03-kalite-plani.md) with measurable targets | — |
-| Tests | pytest, Hypothesis, respx; unit / integration / e2e / security | CI |
-| Coverage | pytest-cov, line + branch | ≥ 85 % |
-| Mutation testing | mutmut | ≥ 70 % on core |
-| Static analysis | ruff (lint + format), mypy `--strict`, radon | 0 issues, CC ≤ 10 |
-| Security | bandit, pip-audit | 0 medium/high |
-| Portability | CI matrix: Linux / Windows / macOS × Python 3.11–3.13 | CI |
-
-Course documents (SRS, architecture, QA plan) are written in Turkish and live in [`docs/`](docs/).
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 38 functional, 30 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
+| Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
+| Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |
+| Tests | 280+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, security, performance, live Ollama | CI |
+| Coverage | line + branch | ≥ 85 % (currently 99 %) |
+| Mutation testing | mutmut on domain + application | ≥ 70 % |
+| Static analysis | ruff (incl. bandit rules, docstrings, complexity), mypy `--strict`, radon | 0 issues, CC ≤ 10, MI grade A |
+| Security | bandit, pip-audit, gitleaks, Dependabot, sandboxed templates, autoescaped HTML, prompt-injection-hardened judge — see [SECURITY.md](SECURITY.md) | CI |
+| Portability | Linux / Windows / macOS × Python 3.11–3.13, wheel install test, non-root Docker image | CI matrix |
+| Process | Conventional Commits, pre-commit hooks, issue/PR templates, [CHANGELOG](CHANGELOG.md) | — |
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
 
 ## License
 

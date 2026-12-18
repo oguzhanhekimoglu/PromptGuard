@@ -44,7 +44,7 @@
 | FR-37 | Çıkış kodları: 0 tüm testler başarılı / regresyon yok; 1 başarısız te… | M | 3 | `TestRun::test_failing_suite_exits_one`, `TestRun::test_passing_suite_exits_zero` (+1) | ✅ |
 | FR-38 | promptguard init komutu, çalıştırılabilir örnek bir suite dosyası olu… | S | 3 | `TestInit::test_creates_valid_suite`, `TestInit::test_does_not_overwrite_without_force` (+1) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
-| NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 2 | `TestProperties::test_evaluation_is_deterministic`, `TestProperties::test_text_always_contains_itself` | ✅ |
+| NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 2 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
 | NFR-04 | Sahte sağlayıcı ile 500 test durumluk bir suite hızlı tamamlanmalıdır. | < 10 s | 1 | `test_overhead_for_500_cases` | ✅ |
 | NFR-05 | --concurrency 4 ile çalıştırma, gecikmeli sahte sağlayıcıda seri çalı… | ≥ 2.5× | 1 | `test_concurrency_speeds_up_slow_models` | ✅ |
