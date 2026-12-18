@@ -75,10 +75,14 @@ ignore = [
     "D213",  # conflicts with D212
     "D107",  # __init__ args are documented in the class docstring (Google style)
     "RUF001", "RUF002", "RUF003",  # Turkish text legitimately uses ı and İ
+    "D105",  # magic methods (__enter__, __exit__) are self-explanatory
 ]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10  # NFR-22
+
+[tool.ruff.lint.pylint]
+max-args = 8  # keyword-only dependency-injection parameters
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
