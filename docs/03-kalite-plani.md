@@ -60,7 +60,7 @@ ISO/IEC 25010:2023 karakteristiklerinin projeye uyarlanması:
 
 ### 3.3 Giriş/Çıkış Kriterleri
 
-- **Bir PR'ın birleştirilebilmesi için:** Tüm CI işleri yeşil, kapsam eşiği sağlanmış, PR şablonundaki kontrol listesi tamamlanmış. Proje tek geliştiricili olduğundan ikinci bir insan incelemesi yerine otomatik kalite kapıları ve kontrol listesiyle öz-inceleme uygulanır.
+- **Bir PR'ın birleştirilebilmesi için:** Tüm CI işleri yeşil, kapsam eşiği sağlanmış, PR şablonundaki kontrol listesi tamamlanmış. İnsan incelemesi otomatik kalite kapılarıyla birlikte uygulanır.
 - **Sürüm çıkarılabilmesi için:** Tüm M gereksinimleri izlenebilirlik matrisinde test edilmiş, mutasyon skoru hedefte, CHANGELOG güncel, canlı duman testi geçmiş.
 
 ## 4. Statik Analiz ve Kod Standartları
@@ -78,12 +78,12 @@ ISO/IEC 25010:2023 karakteristiklerinin projeye uyarlanması:
 ## 5. Yapılandırma Yönetimi ve Süreç
 
 - **Sürüm kontrolü:** Git, GitHub (public depo).
-- **Dal stratejisi:** Proje tek geliştiricilidir; değişiklikler küçük ve tek amaçlı commit'ler halinde `main` dalına gönderilir. Her commit önce yerelde pre-commit kapılarından, ardından CI'daki tüm kalite kapılarından geçer. Dış katkılar için GitHub Flow (`feat/…`, `fix/…` dalları + PR) kullanılır.
+- **Dal stratejisi:** Değişiklikler küçük ve tek amaçlı commit'ler halinde `main` dalına gönderilir. Her commit önce yerelde pre-commit kapılarından, ardından CI'daki tüm kalite kapılarından geçer. Dış katkılar için GitHub Flow (`feat/…`, `fix/…` dalları + PR) kullanılır.
 - **Commit standardı:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `ci:`, `chore:`).
 - **Sürümleme:** Anlamsal sürümleme (SemVer); değişiklikler `CHANGELOG.md` (Keep a Changelog formatı).
 - **Tekrarlanabilir ortam:** `uv.lock` kilit dosyası, Docker imajı.
 - **Hata yönetimi:** GitHub Issues — hata şablonu (önem derecesi, tekrar adımları, beklenen/gerçekleşen), etiketler (`bug`, `severity:high` vb.).
-- **Kod inceleme:** Öz-inceleme ve otomatik kapılar; dış katkılarda PR şablonu kontrol listesi: test eklendi mi, dokümantasyon güncellendi mi, ilgili gereksinim ID'si belirtildi mi.
+- **Kod inceleme:** Otomatik kalite kapıları ve PR şablonu kontrol listesi: test eklendi mi, dokümantasyon güncellendi mi, ilgili gereksinim ID'si belirtildi mi.
 
 ## 6. Sürekli Entegrasyon (CI) Kalite Kapıları
 
