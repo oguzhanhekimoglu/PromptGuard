@@ -104,7 +104,7 @@ jobs:
           COLUMNS: "60"  # narrow console: output must not depend on terminal width
       - name: Upload coverage & test report
         if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
@@ -132,7 +132,7 @@ jobs:
           docker run --rm promptguard:ci --version
           docker run --rm -v "$PWD/examples:/work:ro" promptguard:ci \
             validate offline-demo/promptguard.yaml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: demo-report
           path: |
