@@ -45,7 +45,7 @@ defaults:
   model: llama3.1:8b
   options: { temperature: 0, seed: 42 }
   repeat: 3
-  pass_threshold: 0.67
+  pass_threshold: 0.66   # 2 of 3 attempts must pass
 
 prompts:
   classify:

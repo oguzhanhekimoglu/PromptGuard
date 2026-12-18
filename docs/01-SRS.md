@@ -343,7 +343,7 @@ defaults:
   model: llama3.1:8b
   options: { temperature: 0, seed: 42 }
   repeat: 3
-  pass_threshold: 0.67
+  pass_threshold: 0.66   # 3 denemeden en az 2'si geçmeli (2/3 = 0,666…)
 
 judge:
   model: qwen2.5:14b

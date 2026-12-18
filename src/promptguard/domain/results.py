@@ -71,7 +71,7 @@ class CaseResult(_Frozen):
         """``error`` if every attempt errored, otherwise passed/failed by threshold."""
         if self.attempts and all(a.error is not None for a in self.attempts):
             return "error"
-        # A small epsilon keeps 2/3 >= 0.67-style thresholds from failing on float rounding.
+        # The epsilon absorbs float rounding, e.g. pass_rate 2/3 against threshold 2/3.
         return "passed" if self.pass_rate + 1e-9 >= self.pass_threshold else "failed"
 
     @computed_field  # type: ignore[prop-decorator]
