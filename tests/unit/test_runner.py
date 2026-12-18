@@ -70,6 +70,7 @@ class TestBasicRun:
         assert "does not contain 'billing'" in reason
 
     @pytest.mark.req("FR-06")
+    @pytest.mark.req("FR-08")
     @pytest.mark.req("FR-11")
     def test_request_contains_rendered_prompt_model_and_options(self) -> None:
         provider = _provider()
@@ -138,6 +139,7 @@ class TestRepeat:
         assert case.pass_rate == pytest.approx(rate)
         assert case.status == status
 
+    @pytest.mark.req("FR-04")
     def test_case_level_overrides_defaults(self) -> None:
         data = yaml.safe_load(SUITE)
         data["tests"][0].update(repeat=2, pass_threshold=0.5)

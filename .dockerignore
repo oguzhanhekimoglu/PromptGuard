@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+.promptguard
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.hypothesis
+mutants
+htmlcov
+coverage.xml
+junit.xml
+**/__pycache__
+.env
+.env.*

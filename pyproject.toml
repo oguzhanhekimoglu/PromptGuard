@@ -97,7 +97,7 @@ python_version = "3.11"
 strict = true
 warn_unreachable = true
 mypy_path = "src"
-files = ["src", "tests"]
+files = ["src", "tests", "scripts", "conftest.py"]
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
@@ -153,3 +153,16 @@ dev = [
     "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml>=6.0.12.20261217",
 ]
+mutation = [
+    "mutmut>=3.10.0",
+]
+
+# ---------------------------------------------------------------- mutmut (NFR-21)
+# Linux/macOS only. Run with:  uv sync --group mutation && uv run mutmut run
+[tool.mutmut]
+# Mutate the core (domain + application); adapters and CLI are covered by integration tests.
+source_paths = ["src/promptguard/"]
+do_not_mutate = ["*/infrastructure/*", "*/cli.py", "*/__main__.py", "*/__init__.py"]
+also_copy = ["conftest.py", "docs/", "tests/"]
+pytest_add_cli_args_test_selection = ["tests/unit/"]
+pytest_add_cli_args = ["--no-cov", "-q", "-p", "no:cacheprovider"]

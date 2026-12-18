@@ -45,6 +45,7 @@ class TestValidSuite:
 
         assert load_suite(path).tests[0].vars["name"] == "Ayşe Işık"
 
+    @pytest.mark.req("FR-04")
     def test_effective_variant_defaults_to_default_model(self, minimal_suite_yaml: str) -> None:
         (variant,) = parse_suite(minimal_suite_yaml).effective_variants()
 
@@ -141,6 +142,7 @@ class TestConsistencyChecks:
         assert any("missing vars for prompt 'greet': name" in i for i in issues)
 
     @pytest.mark.req("FR-07")
+    @pytest.mark.req("FR-08")
     def test_system_prompt_variables_are_checked(self) -> None:
         template = PromptTemplate(system="You speak {{ lang }}.", user="Hi {{ name }}")
 

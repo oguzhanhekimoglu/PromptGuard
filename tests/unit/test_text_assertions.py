@@ -135,33 +135,37 @@ def test_result_carries_type_and_reason(make_ctx: MakeCtx) -> None:
     assert result.reason
 
 
-class TestProperties:
-    """Invariants that must hold for any input (NFR-02)."""
+# Property-based invariants (NFR-02). Module-level functions, not methods: Hypothesis requires a
+# single executor per test, and mutation testing re-runs tests in one process.
 
-    @pytest.mark.req("NFR-02")
-    @given(st.text(min_size=1))
-    def test_text_always_contains_itself(self, text: str) -> None:
-        ctx = _ctx(text)
-        assert Contains(value=text).evaluate(ctx).passed
-        assert IContains(value=text).evaluate(ctx).passed
-        assert not NotContains(value=text).evaluate(ctx).passed
 
-    @pytest.mark.req("NFR-02")
-    @given(st.text(), st.text(min_size=1))
-    def test_evaluation_is_deterministic(self, output: str, needle: str) -> None:
-        ctx = _ctx(output)
-        assertion = IContains(value=needle)
-        assert assertion.evaluate(ctx) == assertion.evaluate(ctx)
+@pytest.mark.req("NFR-02")
+@given(st.text(min_size=1))
+def test_text_always_contains_itself(text: str) -> None:
+    ctx = _ctx(text)
+    assert Contains(value=text).evaluate(ctx).passed
+    assert IContains(value=text).evaluate(ctx).passed
+    assert not NotContains(value=text).evaluate(ctx).passed
 
-    @given(st.text())
-    def test_fold_is_idempotent(self, text: str) -> None:
-        assert fold(fold(text)) == fold(text)
 
-    @given(st.text(), st.booleans())
-    def test_not_contains_is_negation_of_contains(self, text: str, include: bool) -> None:
-        needle = "XYZ"
-        ctx = _ctx(text + (needle if include else ""))
-        assert (
-            Contains(value=needle).evaluate(ctx).passed
-            != NotContains(value=needle).evaluate(ctx).passed
-        )
+@pytest.mark.req("NFR-02")
+@given(st.text(), st.text(min_size=1))
+def test_evaluation_is_deterministic(output: str, needle: str) -> None:
+    ctx = _ctx(output)
+    assertion = IContains(value=needle)
+    assert assertion.evaluate(ctx) == assertion.evaluate(ctx)
+
+
+@given(st.text())
+def test_fold_is_idempotent(text: str) -> None:
+    assert fold(fold(text)) == fold(text)
+
+
+@given(st.text(), st.booleans())
+def test_not_contains_is_negation_of_contains(text: str, include: bool) -> None:
+    needle = "XYZ"
+    ctx = _ctx(text + (needle if include else ""))
+    assert (
+        Contains(value=needle).evaluate(ctx).passed
+        != NotContains(value=needle).evaluate(ctx).passed
+    )

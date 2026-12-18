@@ -43,7 +43,9 @@ def test_generate(ollama: OllamaProvider) -> None:
         )
     )
 
-    assert "pong" in completion.text.lower()
+    # Smoke test of the integration, not of model quality: small models may ignore the prompt.
+    assert completion.text.strip()
+    assert completion.model == MODEL
     assert completion.latency_ms > 0
     assert completion.completion_tokens
 

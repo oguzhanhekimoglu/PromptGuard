@@ -67,8 +67,23 @@ jobs:
         run: |
           uv run radon cc src -s -a
           ! uv run radon cc src -n C | grep .
-      - name: Maintainability index
-        run: uv run radon mi src -s
+      - name: Maintainability index (fail below grade A)
+        run: |
+          uv run radon mi src -s
+          ! uv run radon mi src -n B | grep .
+
+  traceability:
+    name: Traceability matrix is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: >
+          uv run pytest --collect-only -q --no-cov -m "live or not live"
+          --traceability docs/04-izlenebilirlik-matrisi.md
+      - name: Fail if the committed matrix differs
+        run: git diff --exit-code docs/04-izlenebilirlik-matrisi.md
 
   test:
     name: Test (${{ matrix.os }}, py${{ matrix.python-version }})
@@ -93,3 +108,32 @@ jobs:
           path: |
             coverage.xml
             junit.xml
+
+  package:
+    name: Package & Docker (NFR-30)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Install the wheel in a clean environment and dogfood the offline demo
+        run: |
+          uv venv /tmp/clean
+          uv pip install --python /tmp/clean dist/*.whl
+          /tmp/clean/bin/promptguard --version
+          /tmp/clean/bin/promptguard run examples/offline-demo/promptguard.yaml \
+            --html demo-report.html --junit demo-junit.xml
+      - name: Build and smoke-test the Docker image
+        run: |
+          docker build -t promptguard:ci .
+          docker run --rm promptguard:ci --version
+          docker run --rm -v "$PWD/examples:/work:ro" promptguard:ci \
+            validate offline-demo/promptguard.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-report
+          path: |
+            dist/
+            demo-report.html
+            demo-junit.xml

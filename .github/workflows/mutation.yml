@@ -1,0 +1,41 @@
+name: Mutation testing
+
+# Mutation testing is slower than the rest of CI, so it runs weekly, on main, and on demand (NFR-21).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutmut:
+    name: mutmut (domain + application)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --group mutation
+      - name: Run mutmut
+        run: uv run mutmut run --max-children 4
+      - name: Export statistics
+        if: always()
+        run: uv run mutmut export-cicd-stats
+      - name: Enforce minimum mutation score (70 %)
+        run: uv run python scripts/check_mutation_score.py --min 0.70
+      - name: List surviving mutants
+        if: always()
+        run: uv run mutmut results || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-stats
+          path: mutants/mutmut-cicd-stats.json

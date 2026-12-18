@@ -99,15 +99,13 @@ flowchart LR
 
 ## 7. İzlenebilirlik Matrisi
 
-Geliştirme ilerledikçe doldurulacaktır. Her test, docstring'inde veya `@pytest.mark.req("FR-xx")` işaretiyle ilgili gereksinimi belirtir; matris bu işaretlerden otomatik üretilecektir.
+Her test, `@pytest.mark.req("FR-xx")` işaretiyle doğruladığı gereksinime bağlanır. Matris bu işaretlerden **otomatik üretilir** ve [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) dosyasında tutulur:
 
-| Gereksinim | Test(ler) | Durum |
-|---|---|---|
-| FR-36 | `tests/e2e/test_cli.py::test_version_flag_prints_version`, `test_help_lists_usage`, `test_module_entry_point_runs` | ✅ (kısmi: `--version`, `--help`) |
-| NFR-10 | `tests/e2e/test_cli.py::test_help_lists_usage` | ✅ (kısmi) |
-| NFR-29 | CI matrisi (3.11, 3.12, 3.13) | ✅ |
-| NFR-28 | CI matrisi (ubuntu, windows, macos) | ✅ |
-| … | … | … |
+```console
+uv run pytest --collect-only -q -m "live or not live" --traceability docs/04-izlenebilirlik-matrisi.md
+```
+
+CI'daki `traceability` işi matrisi yeniden üretir ve depodaki sürümle farklıysa başarısız olur; böylece doküman koddan geri kalamaz. Test fonksiyonu yerine bir araçla doğrulanan gereksinimler (ör. NFR-24 → mypy) matriste "araç" olarak, bilinçli olarak ertelenen **Could** gereksinimleri "ertelendi" olarak gösterilir.
 
 ## 8. Riskler
 
@@ -116,5 +114,5 @@ Geliştirme ilerledikçe doldurulacaktır. Her test, docstring'inde veya `@pytes
 | LLM çıktılarının deterministik olmaması testleri kararsız (flaky) yapar | Yüksek | Yüksek | Birim/entegrasyon testlerinde sahte sağlayıcı; canlı testlerde `temperature: 0`, `seed`, `repeat` + `pass_threshold` |
 | CI ortamında Ollama/model bulunmaması | Yüksek | Orta | Canlı testler ayrı işaretli (`-m live`) ve isteğe bağlı |
 | LLM-as-judge'ın kendisinin hatalı puanlaması | Orta | Orta | Hakem prompt'ları PromptGuard ile test edilir (dogfooding), kalibrasyon seti |
-| mutmut'un Windows'ta çalışmaması | Yüksek | Düşük | Mutasyon testi Linux CI / Docker üzerinde |
+| mutmut'un Windows'ta çalışmaması | Yüksek | Düşük | Mutasyon testi Linux CI (`mutation.yml`) ve Docker üzerinde çalıştırılır |
 | Kapsam kayması | Orta | Orta | MoSCoW önceliklendirme; önce M gereksinimleri |
