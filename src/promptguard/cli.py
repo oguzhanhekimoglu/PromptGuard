@@ -53,7 +53,7 @@ from promptguard.labelling import label_items
 
 app = typer.Typer(
     name="promptguard",
-    help="Regression testing for LLM prompts on local models via Ollama.",
+    help="Regression testing for LLM prompts.",
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_enable=False,
@@ -102,7 +102,7 @@ def main(
 
 @contextmanager
 def _user_errors() -> Iterator[None]:
-    """Turn errors into a short message and an exit code instead of a traceback (NFR-09)."""
+    """Turn errors into a short message and an exit code instead of a traceback."""
     try:
         yield
     except (typer.Exit, typer.Abort):
@@ -150,7 +150,7 @@ def _progress(case: CaseResult) -> None:
 def run(
     suite_path: SuiteArg = Path("promptguard.yaml"),
     output: Annotated[
-        Path | None, typer.Option("--output", "-o", help="Save results as JSON (FR-30).")
+        Path | None, typer.Option("--output", "-o", help="Save results as JSON.")
     ] = None,
     html: Annotated[Path | None, typer.Option(help="Write an HTML report.")] = None,
     junit: Annotated[Path | None, typer.Option(help="Write a JUnit XML report for CI.")] = None,
@@ -236,7 +236,7 @@ def run(
 
 
 def _connect(suite: Suite, cache_dir: Path | None) -> FullProvider:
-    """Create the suite's provider and verify its models before any test runs (FR-13)."""
+    """Create the suite's provider and verify its models before any test runs."""
     provider = create_provider(suite.provider)
     if cache_dir is not None:
         provider = with_cache(provider, suite.provider, cache_dir)
@@ -277,7 +277,7 @@ def _write_reports(
 
 @app.command()
 def validate(suite_path: SuiteArg = Path("promptguard.yaml")) -> None:
-    """Check a suite file without calling any model (FR-03)."""
+    """Check a suite file without calling any model."""
     with _user_errors():
         suite = load_suite(suite_path)
     variants = suite.effective_variants()
@@ -294,7 +294,7 @@ def schema(
         Path | None, typer.Option("--output", "-o", help="Write to this file instead of stdout.")
     ] = None,
 ) -> None:
-    """Print the JSON Schema of suite files for editor completion (FR-42)."""
+    """Print the JSON Schema of suite files for editor completion."""
     with _user_errors():
         text = suite_schema()
         if output is None:
@@ -315,7 +315,7 @@ def compare_command(
     ] = 0.0,
     alpha: AlphaOption = None,
 ) -> None:
-    """Compare two saved runs and fail on regressions (FR-31)."""
+    """Compare two saved runs and fail on regressions."""
     with _user_errors():
         comparison = compare(
             load_result(baseline), load_result(current), tolerance=tolerance, alpha=alpha
@@ -342,7 +342,7 @@ def panel(
         bool, typer.Option("--open", help="Open the page in the default browser.")
     ] = False,
 ) -> None:
-    """Browse saved runs, their trend and their answers in one offline HTML page (FR-51)."""
+    """Browse saved runs, their trend and their answers in one offline HTML page."""
     with _user_errors():
         runs, skipped = load_history(results or [HISTORY_FOLDER])
         for message in skipped:
@@ -369,7 +369,7 @@ def rank_command(
         float, typer.Option(min=0.0001, max=0.5, help="Accepted chance of a false difference.")
     ] = 0.05,
 ) -> None:
-    """Rank the variants of a run and show which differences are more than chance (FR-52)."""
+    """Rank the variants of a run and show which differences are more than chance."""
     with _user_errors():
         run_result = load_result(result)
         try:
@@ -394,7 +394,7 @@ def _labels_path(dataset: Path, labels: Path | None) -> Path:
 
 @app.command()
 def label(dataset_path: CalibrationArg, labels_path: LabelsOption = None) -> None:
-    """Score answers yourself, to measure a judge model against (FR-47)."""
+    """Score answers yourself, to measure a judge model against."""
     with _user_errors():
         dataset = load_calibration(dataset_path)
         target = _labels_path(dataset_path, labels_path)
@@ -427,7 +427,7 @@ def calibrate_command(
         int, typer.Option("--concurrency", "-j", min=1, max=32, help="Parallel requests.")
     ] = 1,
 ) -> None:
-    """Measure how well judge models agree with your own scores (FR-48)."""
+    """Measure how well judge models agree with your own scores."""
     with _user_errors():
         dataset = load_calibration(dataset_path)
         labels = load_labels(_labels_path(dataset_path, labels_path))
@@ -465,7 +465,7 @@ def init(
         typer.Option("--offline", help="Example that runs without Ollama (fake provider)."),
     ] = False,
 ) -> None:
-    """Create an example suite to start from (FR-38, NFR-08)."""
+    """Create an example suite to start from."""
     with _user_errors():
         if path.exists() and not force:
             raise ConfigError(f"{path} already exists.", hint="Use --force to overwrite it.")

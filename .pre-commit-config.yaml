@@ -11,6 +11,7 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: ["--maxkb=500"]
+        exclude: ^docs/(kanitlar|demo)/  # published measurement data and the demo page
       - id: mixed-line-ending
         args: ["--fix=lf"]
 

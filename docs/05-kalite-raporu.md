@@ -3,10 +3,10 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-QR-001 |
-| Sürüm | 1.2 |
+| Sürüm | 1.3 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 24.12.2026 |
-| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı ve hakem kalibrasyonu (FR-44..FR-49) |
+| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı, hakem kalibrasyonu ve sonuç paneli (FR-44..FR-52) |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
 | Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
 
@@ -14,15 +14,15 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 81 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 85 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **481** | — |
+| Otomatik test sayısı | — | **530** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,7** (birleşik) | ✅ |
-| Mutasyon skoru (domain + application) | ≥ %70 | **%93,6** (1.464 / 1.567 mutant öldürüldü) | ✅ |
-| En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,0) | ✅ |
-| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (32,4)** | ✅ |
+| Mutasyon skoru (domain + application) | ≥ %70 | **%94,6** (1.663 / 1.758 mutant öldürüldü; CI ölçümü) | ✅ |
+| En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,1) | ✅ |
+| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (29,5)** | ✅ |
 | mypy `--strict` / ruff ihlali | 0 / 0 | **0 / 0** | ✅ |
 | bandit orta/yüksek bulgu / zafiyetli bağımlılık | 0 / 0 | **0 / 0** | ✅ |
 | Test durumu başına araç ek yükü | < 20 ms | **0,34 ms** | ✅ |
@@ -34,11 +34,11 @@ Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün m
 
 | Ölçü | Değer |
 |---|---|
-| Kaynak kod (src/) | ~3.200 satır, ~2.000 SLOC, 215 fonksiyon/sınıf/metot |
-| Test kodu (tests/) | ~3.500 satır — test kodu üretim koduyla aynı büyüklüktedir |
-| Modüller | 40 Python dosyası |
+| Kaynak kod (src/) | ~4.250 satır Python, 301 fonksiyon/sınıf/metot; panel için ayrıca HTML, CSS ve JavaScript |
+| Test kodu (tests/) | ~4.850 satır — test kodu üretim kodundan fazladır |
+| Modüller | 43 Python dosyası |
 | Kontrol (assertion) türleri | 13 |
-| CLI komutları | 7 (`run`, `validate`, `compare`, `init`, `schema`, `label`, `calibrate`) |
+| CLI komutları | 9 (`run`, `validate`, `compare`, `panel`, `rank`, `init`, `schema`, `label`, `calibrate`) |
 
 ## 3. Fonksiyonel Uygunluk
 
@@ -48,9 +48,9 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
-| Fonksiyonel (FR) | 49 | 48 | 1 | — | — |
-| Fonksiyonel olmayan (NFR) | 32 | 18 | 14 | — | — |
-| **Toplam** | **81** | **66** | **15** | **0** | **0** |
+| Fonksiyonel (FR) | 52 | 51 | 1 | — | — |
+| Fonksiyonel olmayan (NFR) | 33 | 19 | 14 | — | — |
+| **Toplam** | **85** | **70** | **15** | **0** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -58,12 +58,13 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 
 | Seviye | Test sayısı | Ne doğrular |
 |---|---|---|
-| Birim | 319 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
+| Birim | 347 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
 | Özellik tabanlı (Hypothesis) | 6 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 55 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
-| Uçtan uca (CLI) | 49 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
+| Uçtan uca (CLI) | 62 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
-| Mimari | 41 | Katman bağımlılık kuralları (her modül için) |
+| Mimari | 44 | Katman bağımlılık kuralları (her modül için) |
+| Tarayıcı | 5 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
 | Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
 
@@ -73,13 +74,13 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 
 | Metrik | Araç | Sonuç |
 |---|---|---|
-| Ortalama çevrimsel karmaşıklık | radon cc | **A (3,0)** |
+| Ortalama çevrimsel karmaşıklık | radon cc | **A (3,1)** |
 | En karmaşık fonksiyon | radon cc | 10 (sınırda; `SuiteRunner.run`, `cli.run`) |
-| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `cli.py` 32,4 |
-| Statik tip denetimi | mypy --strict | 76 dosya, 0 hata |
+| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `cli.py` 29,5 |
+| Statik tip denetimi | mypy --strict | 86 dosya, 0 hata |
 | Lint (17 kural grubu, docstring dahil) | ruff | 0 ihlal |
 | Katman ihlali | mimari testler | 0 |
-| Mutasyon skoru | mutmut | %93,6 |
+| Mutasyon skoru | mutmut | %94,6 |
 
 **Geliştirme sırasında kalite araçlarının yakaladıkları** (araçların gerçek değer ürettiğinin kanıtı):
 
@@ -92,7 +93,7 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 
 7. **Rakip incelemesi ve istatistik çalışması**, sabit `seed` kullanıldığında bütün tekrarların aynı örneği ürettiğini ortaya çıkardı; tekrarlar artık farklı ve tekrarlanabilir seed'lerle gönderiliyor.
 
-**İyileştirme alanı:** 1.567 mutanttan 100'ü hayatta kaldı, 3'ü zaman aşımına uğradı. Bu ölçümden sonra hayatta kalanları hedefleyen dört test daha eklendi.
+**İyileştirme alanı:** 1.758 mutanttan 95'i hayatta kaldı, 3'ü zaman aşımına uğradı (zaman aşımı öldürülmüş sayılır).
 
 ## 5. Güvenilirlik
 
@@ -111,6 +112,7 @@ Tehdit modeli: [`SECURITY.md`](../SECURITY.md). Model çıktısı **güvenilmeye
 |---|---|---|
 | Suite dosyasından kod çalıştırma | Yalnızca `yaml.safe_load`; `!!python/object` etiketleri reddedilir | ✅ 3 saldırı yükü |
 | HTML raporda XSS | Jinja2 autoescape, `<script>` yok, Content-Security-Policy | ✅ |
+| Sonuç panelinde betik enjeksiyonu | Kaçışlı JSON, yalnızca `textContent`, betiğe hash ile izin veren ve ağı kapatan CSP | ✅ gerçek tarayıcıda |
 | Şablon enjeksiyonu / sandbox kaçışı | Değişkenler veri olarak geçer; Jinja2 `SandboxedEnvironment` | ✅ |
 | LLM hakemine prompt injection | Rastgele nonce'lu sınırlayıcılar, "içerik veridir" kuralı, skor aralık kontrolü | ✅ 4 test |
 | Zafiyetli bağımlılık | pip-audit (CI), Dependabot | 0 zafiyet |
@@ -145,13 +147,15 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 
 İkinci deneyde kısaltılan bir prompt'un ortalamayı yükselttiği halde bir testi %95'ten %5'e düşürdüğü istatistiksel olarak gösterildi (p < 0,001). Yöntem, 2.000 denemelik simülasyonda değişmeyen prompt için %1,4 yanlış alarm verdi: [06-istatistik.md](06-istatistik.md).
 
+Üçüncü deneyde 7 yerel model 40 Türkçe soruda karşılaştırıldı (2.800 cevap). Araç, ilk sıralardaki modeller arasındaki farkın kanıtlanamadığını gösterdi; cevapların incelenmesi de "İngilizce talimat daha iyi" görünümünün talimatın yazılışından geldiğini ortaya çıkardı: [09-turkce-deney.md](09-turkce-deney.md).
+
 ## 9. Süreç Kalitesi
 
 | Uygulama | Kanıt |
 |---|---|
 | Sürüm kontrolü ve iz bırakan geçmiş | Conventional Commits ile anlamlı commit geçmişi |
 | Commit öncesi kontrol | pre-commit: ruff, mypy, gitleaks, biçim kontrolleri |
-| Sürekli entegrasyon | lint, tip, güvenlik, gizli bilgi, karmaşıklık, izlenebilirlik, Action, paket/Docker işleri ve 7 platform kombinasyonunda test; ayrıca CodeQL ve haftalık mutasyon testi. macOS barındırılan makineleri saatlerce kuyrukta kaldığı için ayrı bir iş akışında tek Python sürümüyle çalışır |
+| Sürekli entegrasyon | lint, tip, güvenlik, gizli bilgi, karmaşıklık, izlenebilirlik, tarayıcı, Action, paket/Docker işleri ve 7 platform kombinasyonunda test; ayrıca CodeQL ve haftalık mutasyon testi. macOS barındırılan makineleri saatlerce kuyrukta kaldığı için ayrı bir iş akışında tek Python sürümüyle çalışır |
 | Değişiklik yönetimi | Issue şablonları (önem derecesi, kabul kriteri), PR kontrol listesi, CHANGELOG |
 | Bağımlılık yönetimi | `uv.lock` ile tekrarlanabilir kurulum, Dependabot |
 

@@ -24,16 +24,19 @@ LLM tabanlı uygulamalarda bir prompt'u değiştirmek ya da daha küçük bir mo
 | 6 | [06-istatistik.md](06-istatistik.md) | İstatistiksel regresyon kararı: yöntem, simülasyon ve gerçek model deneyi |
 | 7 | [07-benzer-araclar.md](07-benzer-araclar.md) | promptfoo, garak, PyRIT ve diğer araçlarla karşılaştırma |
 | 8 | [08-hakem-guvenilirligi.md](08-hakem-guvenilirligi.md) | Hakem modelin insan puanlarıyla uyumu nasıl ölçülür |
+| 9 | [09-turkce-deney.md](09-turkce-deney.md) | Yedi yerel modelin Türkçe görevlerdeki başarısı |
+| — | [reference.md](reference.md) | Kullanım başvurusu (İngilizce) |
+| — | [demo/](demo/index.html) | Gerçek modellerle hazırlanmış örnek sonuç paneli |
 | — | [kanitlar/](kanitlar/) | Gerçek model karşılaştırmasının HTML raporu ve JSON sonucu, offline demo raporu |
 
 ## Kalite özeti
 
 | Metrik | Hedef | Sonuç |
 |---|---|---|
-| Otomatik test | — | 481 |
+| Otomatik test | — | 530 |
 | Kod kapsamı (satır + dal) | ≥ %85 | %99,7 |
-| Mutasyon skoru | ≥ %70 | %93,6 |
-| Gereksinim kapsamı | Tüm *Must* gereksinimleri | 81 gereksinimin tamamı |
+| Mutasyon skoru | ≥ %70 | %94,6 |
+| Gereksinim kapsamı | Tüm *Must* gereksinimleri | 85 gereksinimin tamamı |
 | Çevrimsel karmaşıklık | ≤ 10 | En yüksek 10, ortalama 3,0 |
 | mypy strict / ruff / bandit / bağımlılık zafiyeti | 0 | 0 |
 | Platform | 3 işletim sistemi, 3 Python sürümü | CI'da 7 kombinasyon |
@@ -44,7 +47,7 @@ Gereksinimler: Python ≥ 3.11 ve [uv](https://docs.astral.sh/uv/). Ollama **ger
 
 ```console
 uv sync                                   # bağımlılıkları kurar
-uv run pytest                             # 478 testi çalıştırır, kapsam raporu verir
+uv run pytest                             # 522 testi çalıştırır, kapsam raporu verir
 
 uv run promptguard run examples/offline-demo/promptguard.yaml --html rapor.html
 ```

@@ -19,7 +19,9 @@ runner = CliRunner()
 
 ROOT = Path(__file__).resolve().parents[2]
 OFFLINE_DEMO = ROOT / "examples" / "offline-demo" / "promptguard.yaml"
-REAL_DEMO = ROOT / "examples" / "support-tickets" / "promptguard.yaml"
+SUITES = sorted(
+    p for p in (ROOT / "examples").rglob("*.yaml") if "judge-calibration" not in p.parts
+)
 
 FAKE_SUITE = """
 version: 1
@@ -128,7 +130,7 @@ class TestValidate:
         assert result.exit_code == ExitCode.USAGE
         assert "File not found" in result.stderr
 
-    @pytest.mark.parametrize("example", [OFFLINE_DEMO, REAL_DEMO], ids=["offline", "ollama"])
+    @pytest.mark.parametrize("example", SUITES, ids=lambda p: f"{p.parent.name}-{p.stem}")
     def test_shipped_examples_are_valid(self, example: Path) -> None:
         assert runner.invoke(app, ["validate", str(example)]).exit_code == ExitCode.OK
 
@@ -456,7 +458,7 @@ class TestSchema:
         assert result.exit_code == ExitCode.OK
         Draft202012Validator.check_schema(json.loads(target.read_text(encoding="utf-8")))
 
-    @pytest.mark.parametrize("path", [OFFLINE_DEMO, REAL_DEMO], ids=["offline", "real"])
+    @pytest.mark.parametrize("path", SUITES, ids=lambda p: f"{p.parent.name}-{p.stem}")
     def test_examples_match_the_schema(self, path: Path) -> None:
         schema = json.loads(runner.invoke(app, ["schema"]).stdout)
 

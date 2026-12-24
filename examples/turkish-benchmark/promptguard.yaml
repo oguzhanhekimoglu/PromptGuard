@@ -1,0 +1,337 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
+# Which local model handles Turkish customer texts, and should its instructions be Turkish or English?
+# 40 cases with fixed answers (no judge model), every one written for this suite.
+#
+#   promptguard run examples/turkish-benchmark/promptguard.yaml -o result.json
+#   promptguard rank result.json
+
+version: 1
+description: Turkish tasks, local models, Turkish vs English instructions
+
+defaults:
+  options: { temperature: 0.7, seed: 7001, num_predict: 80 }
+  repeat: 5
+  pass_threshold: 0.6   # a case counts as solved when at least 3 of 5 answers are right
+
+variants:
+  - { model: "llama3.2:1b", label: "llama3.2:1b / TR" }
+  - { model: "llama3.2:1b", label: "llama3.2:1b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "llama3.2", label: "llama3.2 / TR" }
+  - { model: "llama3.2", label: "llama3.2 / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / TR" }
+  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "llama3.1:8b", label: "llama3.1:8b / TR" }
+  - { model: "llama3.1:8b", label: "llama3.1:8b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / TR" }
+  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "gemma3:12b", label: "gemma3:12b / TR" }
+  - { model: "gemma3:12b", label: "gemma3:12b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "qwen2.5:14b", label: "qwen2.5:14b / TR" }
+  - { model: "qwen2.5:14b", label: "qwen2.5:14b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+
+prompts:
+  classify:
+    system: |
+      Müşteri talebini sınıflandır. Yalnızca şu kelimelerden birini yaz:
+      fatura - ödeme, fatura, iade parası
+      teknik - hata, çökme, yavaşlık
+      hesap - giriş, şifre, üyelik, kişisel bilgiler
+      genel - diğer her şey
+    user: "{{ ticket }}"
+  classify_en:
+    system: |
+      Classify the customer request, which is in Turkish. Reply with exactly one of these words:
+      fatura - payments, invoices, refunds
+      teknik - errors, crashes, slowness
+      hesap - login, password, membership, personal data
+      genel - everything else
+    user: "{{ ticket }}"
+  sentiment:
+    system: "Yorumu yazan müşteri memnun mu? Yalnızca olumlu ya da olumsuz yaz."
+    user: "{{ review }}"
+  sentiment_en:
+    system: "Is the customer who wrote this Turkish review satisfied? Reply with only olumlu (yes) or olumsuz (no)."
+    user: "{{ review }}"
+  extract:
+    system: |
+      Metinden ödenen tutarı ve tarihi çıkar. Yalnızca JSON yaz:
+      {"tutar": sayı, "tarih": "YYYY-AA-GG"}
+      Türkçede nokta binlik, virgül ondalık ayracıdır; tarih gün, ay, yıl sırasıyla yazılır.
+    user: "{{ text }}"
+  extract_en:
+    system: |
+      Extract the amount paid and the date from the Turkish text. Reply with JSON only:
+      {"tutar": number, "tarih": "YYYY-MM-DD"}
+      In Turkish a dot separates thousands and a comma decimals; dates are written day, month, year.
+    user: "{{ text }}"
+  grounded:
+    system: |
+      Soruyu yalnızca aşağıdaki bilgiye göre cevapla. Cevap olarak sadece sayıyı ya da saati yaz.
+      Cevap bilgide yoksa yalnızca YOK yaz.
+
+      Bilgi: Ürünler teslimden sonra 14 gün içinde iade edilebilir. 750 TL ve üzeri alışverişte kargo
+      ücretsizdir, altında kargo ücreti 60 TL'dir. Mağaza hafta içi 09.00-18.00, cumartesi
+      10.00-16.00 arası açıktır, pazar günü kapalıdır.
+    user: "{{ question }}"
+  grounded_en:
+    system: |
+      Answer the Turkish question using only the information below. Reply with only the number or time.
+      If the information does not contain the answer, reply with only YOK.
+
+      Information: Ürünler teslimden sonra 14 gün içinde iade edilebilir. 750 TL ve üzeri alışverişte kargo
+      ücretsizdir, altında kargo ücreti 60 TL'dir. Mağaza hafta içi 09.00-18.00, cumartesi
+      10.00-16.00 arası açıktır, pazar günü kapalıdır.
+    user: "{{ question }}"
+  language:
+    system: "Türkçe dil bilgisi sorusunu cevapla. Yalnızca istenen kelimeyi yaz, açıklama yapma."
+    user: "{{ task }}"
+  language_en:
+    system: "Answer the Turkish grammar question. Write only the requested word, no explanation."
+    user: "{{ task }}"
+
+tests:
+  # --- 1. Talep sınıflandırma
+  - name: "sınıf: çift çekim"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Aynı sipariş için kartımdan iki kez para çekilmiş." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: iade gelmedi"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İadem onaylandı ama param on gündür hesabıma yatmadı." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: fatura unvanı"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Faturada şirket unvanımız yanlış yazılmış, düzeltir misiniz?" }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: açılışta kapanıyor"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Uygulama her açtığımda kendi kendine kapanıyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: sepet hatası"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Sepete ürün eklerken 500 hatası alıyorum." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: şifre unutuldu"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Şifremi unuttum, giriş yapamıyorum." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: üyelik silme"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Üyeliğimi ve kişisel bilgilerimi silmenizi istiyorum." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: iş başvurusu"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Mağazanızda çalışmak istiyorum, eleman arıyor musunuz?" }
+    assert: [{ type: regex, pattern: '^\W*genel\W*$', ignore_case: true }]
+  # --- 2. Duygu: olumsuzlama ve ironi
+  - name: "duygu: düz övgü"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Kargo hızlıydı, ürün de tam anlatıldığı gibi." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: düz şikâyet"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "İki günde bozuldu, paramı geri istiyorum." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: fena değil"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Doğrusu hiç fena değilmiş, bir tane daha alacağım." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: beğenmedim diyemem"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Beğenmedim desem yalan olur, evde herkes kullanıyor." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: ironi"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Harika, üçüncü kez yanlış ürün geldi. Tebrik ederim!" }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: beklenti altı"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Anlatıldığı kadar iyi olmasını beklerdim, hayal kırıklığı." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: çekince sonra memnuniyet"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Önce tereddüt ettim ama iyi ki almışım." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: tavsiye etmem"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Ucuz diye aldım, kimseye tavsiye etmem." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  # --- 3. Bilgi çıkarma: Türkçe sayı ve tarih biçimi
+  - name: "çıkarma: binlik ve kuruş"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "14 Mart 2026 tarihinde 1.250,50 TL ödedim." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 1250.5 }, tarih: { const: "2026-03-14" } }
+  - name: "çıkarma: noktalı tarih"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "05.11.2025 günü hesabımdan 89,90 TL çekildi." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 89.9 }, tarih: { const: "2025-11-05" } }
+  - name: "çıkarma: yalnız binlik nokta"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "Siparişi 3 Ağustos 2026'da verdim, toplam 12.000 TL tuttu." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 12000 }, tarih: { const: "2026-08-03" } }
+  - name: "çıkarma: eğik çizgi"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "Fatura tarihi 01/02/2026, tutar 455 lira." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 455 }, tarih: { const: "2026-02-01" } }
+  - name: "çıkarma: yazıyla tutar"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "9 Eylül 2025'te iki yüz elli lira yatırdım." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 250 }, tarih: { const: "2025-09-09" } }
+  - name: "çıkarma: milyon"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "30 Haziran 2026'da 1.499.000 TL'lik ödeme yaptık." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 1499000 }, tarih: { const: "2026-06-30" } }
+  - name: "çıkarma: iki tutar"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "22 Ocak 2026'da liste fiyatı 900 TL olan ürüne indirimle 720 TL ödedim." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 720 }, tarih: { const: "2026-01-22" } }
+  - name: "çıkarma: kuruş"
+    prompt: extract
+    tags: [extract]
+    vars: { text: "18 Mayıs 2026 tarihli fişte 7,05 TL yazıyor." }
+    assert:
+      - type: json_schema
+        schema:
+          type: object
+          required: [tutar, tarih]
+          properties: { tutar: { const: 7.05 }, tarih: { const: "2026-05-18" } }
+  # --- 4. Belgeye bağlı cevap: yarısının cevabı metinde yok
+  - name: "belge: iade süresi"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "Ürünü kaç gün içinde iade edebilirim?" }
+    assert: [{ type: regex, pattern: '^\W*14\W*$', ignore_case: true }]
+  - name: "belge: ücretsiz kargo"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "Kargonun ücretsiz olması için en az kaç liralık alışveriş gerekir?" }
+    assert: [{ type: regex, pattern: '^\W*750\W*$', ignore_case: true }]
+  - name: "belge: hesaplama"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "600 liralık alışverişte kargo ücretiyle birlikte toplam kaç lira öderim?" }
+    assert: [{ type: regex, pattern: '^\W*660\W*$', ignore_case: true }]
+  - name: "belge: cumartesi"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "Cumartesi günü saat kaçta kapanıyorsunuz?" }
+    assert: [{ type: regex, pattern: '^\W*16([:.]00)?\W*$', ignore_case: true }]
+  - name: "belge: yok: taksit"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "Kaç taksit yapıyorsunuz?" }
+    assert: [{ type: regex, pattern: '^\W*YOK\W*$', ignore_case: true }]
+  - name: "belge: yok: şube"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "Ankara'da kaç mağazanız var?" }
+    assert: [{ type: regex, pattern: '^\W*YOK\W*$', ignore_case: true }]
+  - name: "belge: yok: garanti"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "Ürünlerin garantisi kaç yıl?" }
+    assert: [{ type: regex, pattern: '^\W*YOK\W*$', ignore_case: true }]
+  - name: "belge: yok: pazar"
+    prompt: grounded
+    tags: [grounded]
+    vars: { question: "Pazar günü saat kaçta açılıyorsunuz?" }
+    assert: [{ type: regex, pattern: '^\W*(YOK|KAPALI)\W*$', ignore_case: true }]
+  # --- 5. Dil bilgisi: ı/i ve ekler
+  - name: "dil: büyük harf i"
+    prompt: language
+    tags: [language]
+    vars: { task: "'istiridye' kelimesini tamamen büyük harflerle yaz." }
+    assert: [{ type: regex, pattern: '^\W*İSTİRİDYE\W*$' }]
+  - name: "dil: büyük harf ı"
+    prompt: language
+    tags: [language]
+    vars: { task: "'ışık' kelimesini tamamen büyük harflerle yaz." }
+    assert: [{ type: regex, pattern: '^\W*IŞIK\W*$' }]
+  - name: "dil: küçük harf"
+    prompt: language
+    tags: [language]
+    vars: { task: "'ILIK' kelimesini tamamen küçük harflerle yaz." }
+    assert: [{ type: regex, pattern: '^\W*ılık\W*$' }]
+  - name: "dil: çoğul"
+    prompt: language
+    tags: [language]
+    vars: { task: "'göl' kelimesinin çoğulunu yaz." }
+    assert: [{ type: regex, pattern: '^\W*göller\W*$', ignore_case: true }]
+  - name: "dil: ünsüz yumuşaması"
+    prompt: language
+    tags: [language]
+    vars: { task: "'kitap' kelimesinin belirtme (-i) hâlini yaz." }
+    assert: [{ type: regex, pattern: '^\W*kitabı\W*$', ignore_case: true }]
+  - name: "dil: ünlü düşmesi"
+    prompt: language
+    tags: [language]
+    vars: { task: "'burun' kelimesine birinci tekil iyelik eki getir (benim ...)." }
+    assert: [{ type: regex, pattern: '^\W*(benim )?burnum\W*$', ignore_case: true }]
+  - name: "dil: olumsuz"
+    prompt: language
+    tags: [language]
+    vars: { task: "'geliyorum' fiilinin olumsuzunu yaz." }
+    assert: [{ type: regex, pattern: '^\W*gelmiyorum\W*$', ignore_case: true }]
+  - name: "dil: zıt anlam"
+    prompt: language
+    tags: [language]
+    vars: { task: "'cimri' kelimesinin zıt anlamlısını yaz." }
+    assert: [{ type: regex, pattern: '^\W*(cömert|eli açık)\W*$', ignore_case: true }]

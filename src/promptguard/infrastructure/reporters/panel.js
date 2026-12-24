@@ -75,6 +75,24 @@
     state.other = "";
   }
 
+  // The address keeps the current view, so a link such as panel.html#run=1&case=refund opens it.
+  function openLinkedView() {
+    const link = new URLSearchParams(location.hash.slice(1));
+    const index = (name, list, otherwise) => {
+      const value = Number(link.get(name) ?? NaN);
+      return Number.isInteger(value) && value in list ? value : otherwise;
+    };
+    state.suite = index("suite", data.suites, 0);
+    state.variant = link.get("variant") ?? "";
+    state.caseName = link.get("case") ?? "";
+    selectRun(index("run", suite().runs, suite().runs.length - 1));
+  }
+  function updateAddress() {
+    const { suite: s, run: r, variant, caseName } = state;
+    const link = new URLSearchParams({ suite: s, run: r, variant, case: caseName });
+    history.replaceState(null, "", `#${link}`);
+  }
+
   // ---------------------------------------------------------------- top of the page
   function renderFilters() {
     fill($("suite"), data.suites.map((s, i) => [i, s.name]), state.suite);
@@ -147,11 +165,12 @@
     const lines = [...colour].sort(([a], [b]) => (a === state.variant) - (b === state.variant));
     for (const [name, c] of lines) root.append(...trendLine(runs, name, c, x, y));
     const every = Math.ceil(70 / slot);
+    const oneDay = new Set(runs.map((r) => r.started.slice(0, 10))).size === 1;
     runs.forEach((r, i) => {
       if ((runs.length - 1 - i) % every === 0) {
         root.append(svg("text", {
           x: x(i), y: BOX.height - 8, "text-anchor": "middle",
-        }, r.started.slice(5, 10)));
+        }, oneDay ? r.started.slice(11, 16) : r.started.slice(5, 10)));
       }
       root.append(trendTarget(r, i, x(i), slot, colour));
     });
@@ -292,6 +311,7 @@
   }
   function renderDetail() {
     const now = caseOf(run(), state.variant, state.caseName);
+    updateAddress();
     if (!now) return $("detail").replaceChildren();
     const options = otherOptions();
     if (!options.some(([key]) => key === state.other)) {
@@ -370,5 +390,6 @@
   $("show").addEventListener("change", renderCases);
   $("find").addEventListener("input", renderCases);
   addEventListener("resize", renderTrend);
-  selectSuite(0);
+  addEventListener("hashchange", openLinkedView);
+  openLinkedView();
 })();

@@ -23,6 +23,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `promptguard rank` orders the variants of a run and shows which gaps are more than chance.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.
+- `examples/turkish-benchmark`: 40 Turkish cases for local models, with published answers and an
+  analysis in `docs/09-turkce-deney.md`.
+- A demo panel in `docs/demo`, and `docs/reference.md` with everything that used to fill the README.
 - `examples/prompt-regression`, `scripts/simulate_gate.py`, and documents on the method and on
   related tools.
 

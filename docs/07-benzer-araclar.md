@@ -30,7 +30,7 @@
 
 **Benzersiz olduğu iddia edilmez:** NeMo Evaluator da istatistiksel karşılaştırma yapar; odağı standart benchmark'larla model değerlendirmektir.
 
-**Yapmadıkları:** Web arayüzü ve hazır saldırı kataloğu yoktur, desteklediği sağlayıcı sayısı promptfoo'dan çok daha azdır. Güvenlik taraması için garak veya PyRIT kullanılmalıdır.
+**Yapmadıkları:** Canlı bir web arayüzü (sonuç paneli statik bir sayfadır) ve hazır saldırı kataloğu yoktur, desteklediği sağlayıcı sayısı promptfoo'dan çok daha azdır. Güvenlik taraması için garak veya PyRIT kullanılmalıdır.
 
 ## 5. Çıkarılan dersler
 
@@ -38,6 +38,6 @@
 |---|---|---|
 | NeMo Evaluator, Miller (2024) | Eşleştirilmiş anlamlılık testi | Eklendi (FR-44, FR-45) |
 | promptfoo, garak | Oranları güven aralığıyla göstermek | Eklendi (FR-46) |
-| promptfoo | Sonuçları tarayıcıda karşılaştırma | Aday |
+| promptfoo | Sonuçları tarayıcıda karşılaştırma | Eklendi (FR-51) |
 | garak | Küçük bir prompt injection / veri sızdırma test paketi | Aday |
 | PyRIT | Aynı mesajın dönüştürülmüş halleriyle (yazım hatası, başka dil) dayanıklılık testi | Aday |

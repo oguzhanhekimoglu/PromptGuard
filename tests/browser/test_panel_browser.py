@@ -56,31 +56,33 @@ def _run(day: int, passed: int) -> RunResult:
     )
 
 
-@pytest.mark.browser
-@pytest.mark.req("FR-51")
-@pytest.mark.req("NFR-33")
-def test_panel_renders_and_hostile_answers_stay_text(tmp_path: Path) -> None:
+def _open(tmp_path: Path, view: str = "") -> str:
+    """The page as the browser sees it after its script ran."""
     browser = _find_browser()
     if browser is None:
         pytest.skip("no Chrome or Edge found")
     page = tmp_path / "panel.html"
     write_panel(build_history([_run(0, 20), _run(1, 0)]), page, alpha=0.05)
+    command = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-first-run",
+        f"--user-data-dir={tmp_path / 'profile'}",
+        "--dump-dom",
+        page.as_uri() + view,
+    ]
+    done = subprocess.run(  # noqa: S603 - a browser found on this machine, fixed arguments
+        command, capture_output=True, check=True, timeout=60, encoding="utf-8"
+    )
+    return done.stdout
 
-    dom = subprocess.run(  # noqa: S603 - a browser found on this machine, fixed arguments
-        [
-            browser,
-            "--headless=new",
-            "--disable-gpu",
-            "--no-first-run",
-            f"--user-data-dir={tmp_path / 'profile'}",
-            "--dump-dom",
-            page.as_uri(),
-        ],
-        capture_output=True,
-        check=True,
-        timeout=60,
-        encoding="utf-8",
-    ).stdout
+
+@pytest.mark.browser
+@pytest.mark.req("FR-51")
+@pytest.mark.req("NFR-33")
+def test_panel_renders_and_hostile_answers_stay_text(tmp_path: Path) -> None:
+    dom = _open(tmp_path)
 
     assert "0 of 2 cases passed · 2 proven regressions" in dom
     assert len(re.findall(r'<circle class="dot"', dom)) == 2
@@ -88,3 +90,24 @@ def test_panel_renders_and_hostile_answers_stay_text(tmp_path: Path) -> None:
     assert "<title>PromptGuard panel</title>" in dom
     assert "<img" not in dom
     assert dom.count("<script") == 2
+
+
+@pytest.mark.browser
+@pytest.mark.req("FR-51")
+def test_a_link_opens_the_chosen_run_and_case(tmp_path: Path) -> None:
+    dom = _open(tmp_path, "#suite=0&run=0&case=first")
+
+    assert "2 of 2 cases passed" in dom
+    assert re.search(r'aria-current="true"><span>first</span>', dom)
+
+
+@pytest.mark.browser
+@pytest.mark.req("NFR-33")
+@pytest.mark.parametrize(
+    "view", ["#run=99&suite=-1", "#run=length", "#case=<img src=x>&variant=no"]
+)
+def test_a_broken_link_falls_back_to_the_latest_run(tmp_path: Path, view: str) -> None:
+    dom = _open(tmp_path, view)
+
+    assert "0 of 2 cases passed" in dom
+    assert "<img" not in dom
