@@ -6,6 +6,28 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- **OpenAI-compatible provider** (`provider.type: openai`) for LM Studio, vLLM, llama.cpp and hosted
+  APIs; the API key is read from the environment variable named in `api_key_env`.
+- **Prompt files:** `user: { file: prompts/x.txt }`, confined to the suite's folder.
+- **Reply cache:** `run --cache` skips unchanged requests; repeats stay independent samples.
+- **Statistics:** p50/p95 latency and token totals per variant in every human-readable report.
+- **Markdown report:** `run --markdown FILE` for pull requests and `$GITHUB_STEP_SUMMARY`.
+- **Editor support:** `promptguard schema` and a published JSON Schema for suite files.
+- **GitHub Action:** `uses: oguzhanhekimoglu/PromptGuard@main`.
+- CodeQL analysis and a tag-driven release workflow with build provenance and a container image.
+
+### Changed
+
+- HTTP 429 responses are now retried like 5xx errors.
+- The HTML report shows median and p95 latency instead of the mean.
+- CI runs macOS on one Python version, because hosted macOS runners queued for hours.
+
+## [0.1.0] - 2026-12-18
+
 ### Added
 
 - **Suites:** YAML suite model with schema validation, precise error paths and consistency checks
@@ -26,7 +48,3 @@ adheres to [Semantic Versioning](https://semver.org/).
   coverage gate 85 %, mutation testing gate 70 %, mypy strict, ruff, bandit, pip-audit, gitleaks,
   radon complexity and maintainability gates; CI on Linux/Windows/macOS × Python 3.11–3.13;
   non-root Docker image.
-
-### Deferred
-
-- `file:` prompt templates (FR-09) and response caching (FR-29), both *Could* priority.

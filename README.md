@@ -8,7 +8,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 > **Regression testing for LLM prompts.** Write pytest-style test suites in YAML, run them against
-> local models via [Ollama](https://ollama.com), and fail your CI when a prompt tweak or a model swap
+> local models via [Ollama](https://ollama.com) or any OpenAI-compatible server, and fail your CI when a prompt tweak or a model swap
 > silently makes your app worse.
 
 ## Why
@@ -112,6 +112,30 @@ Error: promptguard.yaml: invalid suite (1 problem)
     tags: 'equals', 'contains', 'icontains', ...
 ```
 
+Long prompts can live in their own files next to the suite: `user: { file: prompts/classify.txt }`.
+
+For completion and inline errors in VS Code (YAML extension) or JetBrains IDEs, start the file with
+this line, as `promptguard init` does:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
+```
+
+### Providers
+
+| `provider.type` | Server | Settings |
+|---|---|---|
+| `ollama` (default) | Ollama | `base_url`, `timeout_s`, `max_retries` |
+| `openai` | LM Studio, vLLM, llama.cpp, hosted APIs | the same (`base_url` required) plus `api_key_env` |
+| `fake` | none, canned replies for demos and CI | `responses`, `default_response` |
+
+```yaml
+provider:
+  type: openai
+  base_url: http://localhost:1234/v1
+  api_key_env: LLM_API_KEY   # the NAME of an environment variable, never the key itself
+```
+
 ### Assertions
 
 | Type | Passes when | Parameters |
@@ -134,23 +158,33 @@ Every assertion accepts `not: true` to invert it. New types are one class plus `
 
 | Command | Purpose |
 |---|---|
-| `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [-t TAG] [-k NAME] [-j N]` | run and report |
+| `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [--markdown F] [-t TAG] [-k NAME] [-j N] [--cache]` | run and report |
 | `promptguard validate [SUITE]` | check a suite without calling a model |
 | `promptguard compare BASELINE CURRENT [--tolerance X]` | diff two saved runs |
+| `promptguard schema [-o FILE]` | JSON Schema of suite files for editors |
 | `promptguard init [PATH] [--force] [--offline]` | create an example suite (`--offline` runs without Ollama) |
 
 `0` all passed, no regression · `1` failures or regressions · `2` invalid usage or suite ·
 `3` Ollama unreachable or model missing · `4` internal error (`--debug` shows the traceback) ·
 `130` interrupted.
 
+Reports show pass rate, p50/p95 latency and token totals per variant. `--cache` reuses replies to
+unchanged requests while you edit assertions; leave it off when measuring latency.
+
 ### In CI
 
 ```yaml
-- run: uv run promptguard run --baseline baselines/main.json --junit junit.xml --html report.html
-- uses: actions/upload-artifact@v4
+- uses: oguzhanhekimoglu/PromptGuard@main
+  with:
+    suite: promptguard.yaml
+    baseline: baselines/main.json   # optional: fail on regressions
+- uses: actions/upload-artifact@v7
   if: always()
-  with: { name: promptguard-report, path: report.html }
+  with: { name: promptguard-report, path: promptguard-report }
 ```
+
+The action writes the results to the job page and stores JSON, HTML and JUnit reports in
+`promptguard-report/`. The runner needs access to a model server.
 
 ### Docker
 
@@ -169,16 +203,16 @@ afterthought. Course documents are in Turkish under [`docs/`](docs/); the
 
 | Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 38 functional, 30 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 43 functional, 32 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
 | Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
 | Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
 | Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |
-| Tests | 280+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, security, performance, live Ollama | CI |
+| Tests | 380+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, security, performance, live Ollama | CI |
 | Coverage | line + branch | ≥ 85 % (currently 99 %) |
-| Mutation testing | mutmut on domain + application | ≥ 70 % |
+| Mutation testing | mutmut on domain + application | ≥ 70 % (currently 93 %) |
 | Static analysis | ruff (incl. bandit rules, docstrings, complexity), mypy `--strict`, radon | 0 issues, CC ≤ 10, MI grade A |
-| Security | bandit, pip-audit, gitleaks, Dependabot, sandboxed templates, autoescaped HTML, prompt-injection-hardened judge — see [SECURITY.md](SECURITY.md) | CI |
-| Portability | Linux / Windows / macOS × Python 3.11–3.13, wheel install test, non-root Docker image | CI matrix |
+| Security | CodeQL, bandit, pip-audit, gitleaks, Dependabot, sandboxed templates, autoescaped HTML, prompt-injection-hardened judge — see [SECURITY.md](SECURITY.md) | CI |
+| Portability | Linux and Windows on Python 3.11–3.13, macOS on 3.13, wheel install test, non-root Docker image | CI matrix |
 | Process | Conventional Commits, pre-commit hooks, issue/PR templates, [CHANGELOG](CHANGELOG.md) | — |
 
 ## Contributing

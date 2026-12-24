@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SAD-001 |
-| Sürüm | 1.0 |
+| Sürüm | 1.1 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
-| Tarih | 18.12.2026 |
+| Tarih | 24.12.2026 |
 | İlgili doküman | PG-SRS-001 |
 
 ## 1. Mimari Hedefler
@@ -39,8 +39,10 @@ flowchart TB
     subgraph Altyapi["Altyapı katmanı (infrastructure)"]
         LOAD[config/loader.py<br/>YAML + şema doğrulama]
         OLL[providers/ollama.py]
+        OAI[providers/openai_compatible.py]
+        CACHE[providers/caching.py<br/>disk önbelleği]
         FAKE[providers/fake.py]
-        REP[reporters/<br/>console, json, html, junit]
+        REP[reporters/<br/>console, html, junit, markdown]
     end
 
     CLI --> RUN
@@ -53,6 +55,8 @@ flowchart TB
     CMP --> MOD
     ASR --> PRT
     OLL -.uygular.-> PRT
+    OAI -.uygular.-> PRT
+    CACHE -.uygular ve sarar.-> PRT
     FAKE -.uygular.-> PRT
     LOAD --> MOD
     REP --> MOD
@@ -85,11 +89,15 @@ src/promptguard/
 └── infrastructure/
     ├── loader.py          # YAML safe_load + şema doğrulama + hata yolu
     ├── providers/
-    │   ├── ollama.py      # httpx tabanlı Ollama istemcisi, retry
+    │   ├── http.py        # ortak httpx istemcisi: yeniden deneme, hata çevirisi
+    │   ├── ollama.py      # Ollama REST API
+    │   ├── openai_compatible.py # OpenAI protokolü (LM Studio, vLLM, bulut)
+    │   ├── caching.py     # sağlayıcıyı saran disk önbelleği
     │   └── fake.py        # deterministik test sağlayıcısı
     └── reporters/
         ├── console.py     # rich tabloları
-        ├── json_report.py # sürümlü JSON sonuç
+        ├── markdown.py    # PR / GitHub iş özeti
+        ├── formatting.py  # ortak sayı biçimleri
         ├── html.py        # Jinja2, autoescape açık
         └── junit.py       # JUnit XML
 ```
@@ -137,6 +145,9 @@ sequenceDiagram
 | ADR-06 | Kontrol türleri için registry + discriminated union | Yeni tür eklemek tek dosya (FR-23), açık/kapalı prensibi | if/else zinciri |
 | ADR-07 | Paket yönetimi için uv | Hızlı, kilit dosyası ile tekrarlanabilir kurulum | pip + requirements.txt |
 | ADR-08 | `src/` düzeni | Testlerin kurulu paketi test etmesini garanti eder | düz düzen |
+| ADR-09 | Önbellek, sağlayıcıyı saran bir **decorator** | Runner ve sağlayıcılar önbelleği bilmez; anahtar deneme numarasını da içerdiği için `repeat` bağımsız örneklemeyi korur | Runner içinde önbellek |
+| ADR-10 | Ortak `JsonHttpClient` (kalıtım yerine kompozisyon) | Yeniden deneme mantığı tek yerde (DRY), her sağlayıcı yalnızca kendi protokolünü bilir | Ortak temel sınıf |
+| ADR-11 | API anahtarı yalnızca ortam değişkeninden, suite'te sadece değişkenin adı | Anahtarın depoya sızmasını tasarımla engeller (NFR-31) | YAML içinde anahtar |
 
 ## 6. Uygulanan Tasarım Prensipleri
 

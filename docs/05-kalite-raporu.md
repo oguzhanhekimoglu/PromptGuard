@@ -3,10 +3,10 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-QR-001 |
-| Sürüm | 1.0 |
+| Sürüm | 1.1 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
-| Tarih | 18.12.2026 |
-| Ürün sürümü | PromptGuard 0.1.0 |
+| Tarih | 24.12.2026 |
+| Ürün sürümü | PromptGuard 0.2.0 |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
 | Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
 
@@ -14,31 +14,31 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 68 gereksinimin 66'sı otomatik test veya CI aracıyla doğrulanmıştır; kalan 2'si bilinçli olarak ertelenen *Could* öncelikli gereksinimlerdir.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 75 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **287** | — |
-| Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,3** (birleşik) | ✅ |
-| Mutasyon skoru (domain + application) | ≥ %70 | **%84,8** (669 / 789 mutant öldürüldü) | ✅ |
+| Otomatik test sayısı | — | **383** | — |
+| Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,5** (birleşik) | ✅ |
+| Mutasyon skoru (domain + application) | ≥ %70 | **%93,5** (855 / 914 mutant öldürüldü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,0) | ✅ |
-| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (37,0)** | ✅ |
+| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (33,6)** | ✅ |
 | mypy `--strict` / ruff ihlali | 0 / 0 | **0 / 0** | ✅ |
 | bandit orta/yüksek bulgu / zafiyetli bağımlılık | 0 / 0 | **0 / 0** | ✅ |
-| Test durumu başına araç ek yükü | < 20 ms | **0,56 ms** | ✅ |
-| 500 durumluk suite süresi | < 10 s | **0,28 s** | ✅ |
+| Test durumu başına araç ek yükü | < 20 ms | **0,34 ms** | ✅ |
+| 500 durumluk suite süresi | < 10 s | **0,17 s** | ✅ |
 | `--concurrency 4` hızlanması | ≥ 2,5× | **3,9×** | ✅ |
-| Desteklenen platform | 3 OS × 3 Python | **9 CI kombinasyonu** | ✅ |
+| Desteklenen platform | 3 OS, 3 Python | **7 CI kombinasyonu** | ✅ |
 
 ## 2. Ürün Büyüklüğü
 
 | Ölçü | Değer |
 |---|---|
-| Kaynak kod (src/) | 2.415 satır, 1.500 SLOC, 167 fonksiyon/sınıf/metot |
-| Test kodu (tests/) | 2.577 satır — test kodu üretim kodundan büyüktür |
-| Modüller | 28 (domain 11, application 3, infrastructure 10, arayüz 4) |
+| Kaynak kod (src/) | ~3.200 satır, ~2.000 SLOC, 215 fonksiyon/sınıf/metot |
+| Test kodu (tests/) | ~3.500 satır — test kodu üretim koduyla aynı büyüklüktedir |
+| Modüller | 33 Python dosyası |
 | Kontrol (assertion) türleri | 13 |
-| CLI komutları | 4 (`run`, `validate`, `compare`, `init`) |
+| CLI komutları | 5 (`run`, `validate`, `compare`, `init`, `schema`) |
 
 ## 3. Fonksiyonel Uygunluk
 
@@ -48,9 +48,9 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
-| Fonksiyonel (FR) | 38 | 36 | — | 2 (FR-09, FR-29 — *Could*) | — |
-| Fonksiyonel olmayan (NFR) | 30 | 16 | 14 | — | — |
-| **Toplam** | **68** | **52** | **14** | **2** | **0** |
+| Fonksiyonel (FR) | 43 | 42 | 1 | — | — |
+| Fonksiyonel olmayan (NFR) | 32 | 18 | 14 | — | — |
+| **Toplam** | **75** | **60** | **15** | **0** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -58,14 +58,14 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 
 | Seviye | Test sayısı | Ne doğrular |
 |---|---|---|
-| Birim | 198 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
+| Birim | 242 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
 | Özellik tabanlı (Hypothesis) | 4 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
-| Entegrasyon | 18 | Ollama adaptörü, sahte HTTP sunucusuyla (respx): retry, hata kodları |
-| Uçtan uca (CLI) | 33 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
-| Güvenlik | 5 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
-| Mimari | 29 | Katman bağımlılık kuralları (her modül için) |
+| Entegrasyon | 55 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
+| Uçtan uca (CLI) | 41 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
+| Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
+| Mimari | 34 | Katman bağımlılık kuralları (her modül için) |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
-| Canlı (gerçek Ollama) | 2 | Gerçek model ve embedding entegrasyonu |
+| Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
 
 Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer analizi** (eşikli tüm kontrollerde eşik −1 / eşik / eşik +1), **karar tablosu** (`repeat` × `pass_threshold`), **hata enjeksiyonu** (sağlayıcı hatası, kontrol hatası, Ctrl+C), **hata tahmini** (Türkçe İ/ı, kod bloğu içinde JSON, kontrol karakterleri, boş çıktı) ve **özellik tabanlı test**.
 
@@ -75,11 +75,11 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 |---|---|---|
 | Ortalama çevrimsel karmaşıklık | radon cc | **A (3,0)** |
 | En karmaşık fonksiyon | radon cc | 10 (sınırda; `SuiteRunner.run`, `cli.run`) |
-| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `domain/models.py` 37,0 |
-| Statik tip denetimi | mypy --strict | 56 dosya, 0 hata |
+| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `domain/models.py` 33,6 |
+| Statik tip denetimi | mypy --strict | 66 dosya, 0 hata |
 | Lint (17 kural grubu, docstring dahil) | ruff | 0 ihlal |
 | Katman ihlali | mimari testler | 0 |
-| Mutasyon skoru | mutmut | %84,8 |
+| Mutasyon skoru | mutmut | %93,5 |
 
 **Geliştirme sırasında kalite araçlarının yakaladıkları** (araçların gerçek değer ürettiğinin kanıtı):
 
@@ -87,8 +87,10 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 2. **Karar tablosu testi**, dokümantasyondaki örnek bir hatayı yakaladı: `repeat: 3` ile `pass_threshold: 0.67` hiçbir zaman 2/3 başarıyla geçemez (2/3 = 0,666…). Örnekler `0.66` olarak düzeltildi, sınır testi eklendi.
 3. **CI'daki Ubuntu işleri**, çıktı bir dosyaya yönlendirildiğinde Rich kütüphanesinin satırları 80 sütunda böldüğünü gösterdi (uzun dosya yolları CI loglarında ikiye bölünüyordu). Düzeltildi; CI testleri artık dar konsolla (`COLUMNS=60`) çalışıyor.
 4. **mutmut**, sınıf içindeki özellik tabanlı testlerin Hypothesis'in "farklı yürütücü" uyarısını tetiklediğini gösterdi; testler modül düzeyine taşındı.
+5. **radon**, 0.2.0'da eklenen seçeneklerle `cli.run` fonksiyonunun sınırı aştığını (11) yakaladı; sağlayıcı kurulumu ve çıkış kodu kararı ayrı fonksiyonlara alındı.
+6. **mutmut**, 0.2.0'da skorun %80,7'ye düştüğünü gösterdi; zayıf noktalara yazılan 19 hedefli test skoru %93,5'e çıkardı.
 
-**İyileştirme alanı:** 120 mutant hayatta kaldı. Yoğunlaştıkları yerler: hata mesajı metinleri (`clip`, uyarı mesajları), `extract_json` içindeki alternatif ayrıştırma yolları ve runner'daki zamanlama/kesme mantığı. Bunların bir kısmı davranışı değil yalnızca mesaj metnini değiştiren "eşdeğer mutant"lardır; kalanları için hedefli testler bir sonraki sürümde eklenecektir.
+**İyileştirme alanı:** 914 mutanttan 59'u hayatta kaldı. 0.1.0'da bu sayı 789 mutantta 120'ydi.
 
 ## 5. Güvenilirlik
 
@@ -112,6 +114,10 @@ Tehdit modeli: [`SECURITY.md`](../SECURITY.md). Model çıktısı **güvenilmeye
 | Zafiyetli bağımlılık | pip-audit (CI), Dependabot | 0 zafiyet |
 | Güvensiz kod kalıbı | bandit + ruff `S` kuralları | 0 bulgu |
 | Sızan gizli bilgi | gitleaks (pre-commit + CI), GitHub secret scanning + push protection | 0 bulgu |
+| API anahtarının sızması | Yalnızca ortam değişkeninden okunur; suite'te sadece değişken adı kabul edilir | ✅ |
+| Prompt dosyasıyla klasör dışına çıkma (path traversal) | Yol çözülür ve suite klasörüyle sınırlanır | ✅ |
+| Markdown raporda HTML / @mention enjeksiyonu | HTML kaçışı ve `<pre>` izolasyonu | ✅ |
+| Veri akışı temelli zafiyet | CodeQL (Python ve GitHub Actions) | CI |
 | Konteyner | Çok aşamalı imaj, root olmayan kullanıcı (uid 10001) | ✅ |
 
 ## 7. Performans Verimliliği
@@ -120,9 +126,9 @@ Sahte sağlayıcıyla (LLM süresi hariç) Windows 11, Python 3.11 üzerinde öl
 
 | Gereksinim | Hedef | Ölçülen |
 |---|---|---|
-| NFR-03 durum başına ek yük | < 20 ms | 0,56 ms |
-| NFR-04 500 durumluk suite | < 10 s | 0,28 s |
-| NFR-05 4 iş parçacığı hızlanması | ≥ 2,5× | 3,9× (0,82 s → 0,21 s) |
+| NFR-03 durum başına ek yük | < 20 ms | 0,34 ms |
+| NFR-04 500 durumluk suite | < 10 s | 0,17 s |
+| NFR-05 4 iş parçacığı hızlanması | ≥ 2,5× | 3,9× (0,83 s → 0,21 s) |
 
 ## 8. Ürünün Gerçek Kullanımı (Doğrulama)
 
@@ -141,17 +147,17 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 |---|---|
 | Sürüm kontrolü ve iz bırakan geçmiş | Conventional Commits ile anlamlı commit geçmişi |
 | Commit öncesi kontrol | pre-commit: ruff, mypy, gitleaks, biçim kontrolleri |
-| Sürekli entegrasyon | 8 iş + 9 platform kombinasyonu: lint, tip, güvenlik, gizli bilgi, karmaşıklık, izlenebilirlik, test, paket/Docker; ayrıca haftalık mutasyon testi |
+| Sürekli entegrasyon | lint, tip, güvenlik, gizli bilgi, karmaşıklık, izlenebilirlik, Action, paket/Docker işleri ve 7 platform kombinasyonunda test; ayrıca CodeQL ve haftalık mutasyon testi. macOS barındırılan makineleri saatlerce kuyrukta kaldığı için tek işe indirildi |
 | Değişiklik yönetimi | Issue şablonları (önem derecesi, kabul kriteri), PR kontrol listesi, CHANGELOG |
 | Bağımlılık yönetimi | `uv.lock` ile tekrarlanabilir kurulum, Dependabot |
 
 ## 10. Bilinen Sınırlamalar ve Sonraki Adımlar
 
-1. **FR-09** (prompt'u harici dosyadan okuma) ve **FR-29** (yanıt önbelleği) *Could* önceliğiyle bu sürüme alınmadı.
+1. Token toplamları yalnızca test edilen modele aittir; LLM hakeminin tükettiği token'lar rapora dahil değildir.
 2. Kullanılabilirlik (NFR-08) uçtan uca bir onboarding senaryosuyla otomatik doğrulanmaktadır (`init --offline` → `validate` → `run`, kod yazmadan 3 komut); gerçek kullanıcılarla gözlemsel bir deneme yapılmamıştır.
 3. LLM hakeminin kendi doğruluğu için insan etiketli bir kalibrasyon seti oluşturulması planlanmaktadır.
-4. Hayatta kalan mutantlara yönelik hedefli testler eklenecektir.
-5. İlk sürümde tek sağlayıcı Ollama'dır; mimari (port & adapter) yeni sağlayıcılara hazırdır.
+4. Hayatta kalan 59 mutant bir sonraki sürümde incelenecektir.
+5. Önbellekten gelen yanıtlar ilk ölçülen gecikmeyi taşır; gecikme ölçümü için `--cache` kullanılmamalıdır.
 
 ## 11. Sonuç
 

@@ -16,6 +16,7 @@ jobs:
   lint:
     name: Lint & format
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -26,6 +27,7 @@ jobs:
   typecheck:
     name: Type check (mypy --strict)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -35,6 +37,7 @@ jobs:
   security:
     name: Security (bandit + pip-audit)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -48,6 +51,7 @@ jobs:
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,6 +63,7 @@ jobs:
   complexity:
     name: Complexity report (radon)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -75,6 +80,7 @@ jobs:
   traceability:
     name: Traceability matrix is up to date
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -88,11 +94,14 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, py${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
+        include:  # one macOS job: hosted macOS runners are scarce and queue for hours
+          - { os: macos-latest, python-version: "3.13" }
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -111,9 +120,25 @@ jobs:
             coverage.xml
             junit.xml
 
+  action:
+    name: GitHub Action (dogfooding)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          suite: examples/offline-demo/promptguard.yaml
+      - name: Every report was written
+        run: |
+          test -s promptguard-report/result.json
+          test -s promptguard-report/report.html
+          test -s promptguard-report/junit.xml
+
   package:
     name: Package & Docker (NFR-30)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SQAP-001 |
-| Sürüm | 1.0 |
+| Sürüm | 1.1 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Dayandığı standart | IEEE 730-2014, ISO/IEC 25010:2023 |
@@ -32,7 +32,7 @@ ISO/IEC 25010:2023 karakteristiklerinin projeye uyarlanması:
 | Bakım yapılabilirlik | Değiştirilebilirlik | Bakım yapılabilirlik indeksi | A | radon mi | Her sürüm |
 | Bakım yapılabilirlik | Modülerlik | Katman ihlali | 0 | mimari test | Her commit |
 | Bakım yapılabilirlik | Analiz edilebilirlik | Tip hatası / lint ihlali | 0 / 0 | mypy --strict, ruff | Her commit |
-| Esneklik | Kurulabilirlik | Desteklenen OS × Python | 3 × 3 | CI matrisi | Her commit |
+| Esneklik | Kurulabilirlik | Desteklenen OS / Python | 3 / 3 | CI matrisi | Her commit |
 
 ## 3. Test Stratejisi
 
@@ -73,6 +73,7 @@ ISO/IEC 25010:2023 karakteristiklerinin projeye uyarlanması:
 | bandit | Güvenlik açıkları | `pyproject.toml` → `[tool.bandit]` |
 | radon | Karmaşıklık ve bakım indeksi | CI raporu |
 | pip-audit | Bağımlılık zafiyetleri | CI |
+| CodeQL | Kod ve iş akışlarında veri akışı temelli güvenlik analizi | `.github/workflows/codeql.yml` |
 | pre-commit | Yukarıdakilerin commit öncesi yerelde çalışması | `.pre-commit-config.yaml` |
 
 ## 5. Yapılandırma Yönetimi ve Süreç
@@ -92,8 +93,10 @@ flowchart LR
     P[Push / PR] --> L[lint<br/>ruff + format]
     P --> T[typecheck<br/>mypy --strict]
     P --> S[security<br/>bandit + pip-audit]
-    P --> U[test matrisi<br/>3 OS × 3 Python<br/>coverage ≥ %85]
-    L & T & S & U --> G{Hepsi yeşil?}
+    P --> Q[CodeQL<br/>veri akışı analizi]
+    P --> A[action<br/>kendi Action'ını çalıştırır]
+    P --> U[test matrisi<br/>3 OS, 3 Python (7 iş)<br/>coverage ≥ %85]
+    L & T & S & Q & A & U --> G{Hepsi yeşil?}
     G -->|Evet| M[Birleştirilebilir]
     G -->|Hayır| X[Engellendi]
 ```

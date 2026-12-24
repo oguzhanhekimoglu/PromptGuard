@@ -1,0 +1,47 @@
+name: PromptGuard
+description: Run an LLM prompt regression suite and publish the results on the job page.
+author: Oğuzhan Hekimoğlu
+branding: { icon: shield, color: green }
+
+inputs:
+  suite:
+    description: Suite file to run.
+    default: promptguard.yaml
+  baseline:
+    description: Result JSON to compare with; empty to skip the comparison.
+    default: ""
+  tolerance:
+    description: Pass-rate drop allowed before it counts as a regression (0 to 1).
+    default: "0"
+  concurrency:
+    description: Parallel jobs.
+    default: "1"
+  output-dir:
+    description: Folder for result.json, report.html and junit.xml.
+    default: promptguard-report
+
+outputs:
+  report-dir:
+    description: Folder that contains the reports.
+    value: ${{ inputs.output-dir }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v7
+    - name: Run PromptGuard
+      shell: bash
+      # Inputs go through the environment, never into the script text (no shell injection).
+      env:
+        PG_SOURCE: ${{ github.action_path }}
+        PG_SUITE: ${{ inputs.suite }}
+        PG_BASELINE: ${{ inputs.baseline }}
+        PG_TOLERANCE: ${{ inputs.tolerance }}
+        PG_CONCURRENCY: ${{ inputs.concurrency }}
+        PG_OUT: ${{ inputs.output-dir }}
+      run: |
+        args=(--output "$PG_OUT/result.json" --html "$PG_OUT/report.html"
+              --junit "$PG_OUT/junit.xml" --markdown "$GITHUB_STEP_SUMMARY"
+              --tolerance "$PG_TOLERANCE" --concurrency "$PG_CONCURRENCY")
+        if [ -n "$PG_BASELINE" ]; then args+=(--baseline "$PG_BASELINE"); fi
+        uvx --from "$PG_SOURCE" promptguard run "${args[@]}" -- "$PG_SUITE"
