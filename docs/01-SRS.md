@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SRS-001 |
-| Sürüm | 1.3 |
+| Sürüm | 1.4 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Ders | Yazılım Kalitesi |
@@ -15,6 +15,7 @@
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
 | 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
+| 1.4 | 24.12.2026 | FR-50..FR-52 ve NFR-33 (çalıştırma geçmişi, sonuç paneli, sıralama) eklendi | Oğuzhan Hekimoğlu |
 | 1.3 | 24.12.2026 | FR-47..FR-49 (hakem güvenilirliği) eklendi | Oğuzhan Hekimoğlu |
 | 1.2 | 24.12.2026 | FR-44..FR-46 (istatistiksel regresyon kararı) eklendi | Oğuzhan Hekimoğlu |
 | 1.1 | 24.12.2026 | FR-39..FR-43, NFR-31 ve NFR-32 eklendi; FR-09 ve FR-29 gerçekleştirildi | Oğuzhan Hekimoğlu |
@@ -215,6 +216,9 @@ flowchart LR
 | FR-47 | `promptguard label` komutu, bir insanın model cevaplarını 1-5 arası puanlamasını sağlamalı; her puanı hemen kaydetmeli, kaldığı yerden devam edebilmeli ve hakemin puanını göstermemelidir. | S |
 | FR-48 | `promptguard calibrate` komutu, bir veya daha çok hakem modelin insan puanlarıyla uyumunu (ağırlıklı kappa, güven aralığı, yanlılık, yanlış geçirme/kalma) ölçmeli; uyum eşiğin altındaysa çıkış kodu 1 vermelidir. | S |
 | FR-49 | Hakem kriteri (`rubric`) test değişkenlerini kullanabilmeli; eksik değişken çalıştırmadan önce bildirilmelidir. | S |
+| FR-50 | `run --history` her sonucu zaman sıralı bir dosya adıyla klasörde biriktirmeli; sonuç, kullanıcının notunu (`--note`) ve modele gönderilen prompt metnini içermelidir. | S |
+| FR-51 | `promptguard panel` komutu; kayıtlı çalıştırmaların kalite grafiğini, istatistiksel karşılaştırmasını ve iki çalıştırmanın ya da varyantın cevaplarını **yan yana** gösteren, çevrimdışı çalışan tek bir HTML sayfası üretmelidir. | S |
+| FR-52 | `promptguard rank` komutu, bir çalıştırmadaki varyantları ortalama geçme oranına göre sıralamalı ve en iyiyle aralarındaki farkın şansla açıklanıp açıklanamayacağını çoklu karşılaştırma düzeltmesiyle göstermelidir. | S |
 
 ### 3.7 Komut Satırı Arayüzü
 
@@ -281,6 +285,7 @@ Her gereksinim ölçülebilir bir hedef ve doğrulama yöntemi içerir.
 | NFR-18 | Statik güvenlik analizinde orta/yüksek seviye bulgu bulunmamalıdır. | 0 | `bandit` (CI) |
 | NFR-31 | API anahtarları suite dosyasına yazılmamalı, yalnızca ortam değişkeninden okunmalı ve hata mesajlarında görünmemelidir. | 0 ihlal | Entegrasyon testleri |
 | NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path traversal). | 0 ihlal | Birim testi |
+| NFR-33 | Sonuç panelinde model çıktısı yalnızca metin olarak gösterilmeli; içerik güvenlik politikası (CSP) yalnızca PromptGuard'ın kendi betiğine hash ile izin vermeli, sayfa ağa bağlanmamalıdır. | 0 ihlal | Birim testi + gerçek tarayıcı testi |
 
 ### 4.7 Bakım Yapılabilirlik (Maintainability)
 

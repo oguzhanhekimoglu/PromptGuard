@@ -16,6 +16,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   measures how well judge models agree (weighted kappa with confidence interval, bias, wrong passes).
 - Judge rubrics can use test variables such as `{{ question }}`, so the judge knows what was asked.
 - `examples/judge-calibration`: 40 Turkish support answers of mixed quality.
+- **Results panel:** `promptguard panel` turns saved runs into one offline HTML page with the quality
+  trend, the statistical verdicts and any two runs' or variants' prompts and answers side by side.
+- `run --history DIR` keeps every result and `--note` records what was changed. Results now contain
+  the rendered prompt of each case.
+- `promptguard rank` orders the variants of a run and shows which gaps are more than chance.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.
 - `examples/prompt-regression`, `scripts/simulate_gate.py`, and documents on the method and on
@@ -24,6 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Rubrics are now templates. A rubric that contains literal `{{` or `{%` must escape it.
+- The suite name in results always uses forward slashes, so runs from Windows and Linux match.
 
 ### Fixed
 

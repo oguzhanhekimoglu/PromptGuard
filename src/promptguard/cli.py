@@ -14,12 +14,16 @@ from rich.markup import escape
 from promptguard import __version__
 from promptguard.application.calibrator import calibrate
 from promptguard.application.comparator import Comparison, compare
+from promptguard.application.history import build_history
+from promptguard.application.ranking import rank
 from promptguard.application.runner import SuiteRunner
 from promptguard.domain.models import Suite
 from promptguard.domain.results import CaseResult, RunResult
 from promptguard.errors import ConfigError, ExitCode, PromptGuardError
 from promptguard.infrastructure.loader import (
+    history_path,
     load_calibration,
+    load_history,
     load_labels,
     load_result,
     load_suite,
@@ -38,11 +42,13 @@ from promptguard.infrastructure.reporters.calibration import print_calibration
 from promptguard.infrastructure.reporters.console import (
     print_case_progress,
     print_comparison,
+    print_ranking,
     print_run,
 )
 from promptguard.infrastructure.reporters.html import write_html
 from promptguard.infrastructure.reporters.junit import write_junit
 from promptguard.infrastructure.reporters.markdown import write_markdown
+from promptguard.infrastructure.reporters.panel import write_panel
 from promptguard.labelling import label_items
 
 app = typer.Typer(
@@ -133,6 +139,9 @@ AlphaOption = Annotated[
 ]
 
 
+HISTORY_FOLDER = Path(".promptguard/runs")
+
+
 def _progress(case: CaseResult) -> None:
     print_case_progress(out, case)
 
@@ -172,6 +181,13 @@ def run(
     cache_dir: Annotated[
         Path, typer.Option(help="Where --cache stores replies.", file_okay=False)
     ] = Path(".promptguard/cache"),
+    history: Annotated[
+        Path | None,
+        typer.Option(help="Also keep the result in this folder, for `panel`.", file_okay=False),
+    ] = None,
+    note: Annotated[
+        str | None, typer.Option(help='What you changed, e.g. "shorter prompt"; shown in `panel`.')
+    ] = None,
 ) -> None:
     """Run a suite and report the results."""
     with _user_errors():
@@ -190,14 +206,23 @@ def run(
         runner = SuiteRunner(
             provider, embedder=provider, concurrency=concurrency, on_case_done=_progress
         )
-        result = runner.run(suite, suite_name=str(suite_path), cases=cases)
+        result = runner.run(suite, suite_name=suite_path.as_posix(), cases=cases, note=note)
+        kept = history_path(result, history) if history else None
 
         comparison = (
             compare(baseline_result, result, tolerance=tolerance, alpha=alpha)
             if baseline_result
             else None
         )
-        _write_reports(result, comparison, output=output, html=html, junit=junit, markdown=markdown)
+        _write_reports(
+            result,
+            comparison,
+            output=output,
+            history=kept,
+            html=html,
+            junit=junit,
+            markdown=markdown,
+        )
         if isinstance(provider, CachingProvider):
             out.print(f"[dim]Cache: {provider.hits} hit(s), {provider.misses} miss(es)[/]")
         out.print()
@@ -232,12 +257,14 @@ def _write_reports(
     comparison: Comparison | None,
     *,
     output: Path | None,
+    history: Path | None,
     html: Path | None,
     junit: Path | None,
     markdown: Path | None,
 ) -> None:
     writers: list[tuple[Path | None, Callable[[Path], None]]] = [
         (output, lambda p: save_result(result, p)),
+        (history, lambda p: save_result(result, p)),
         (html, lambda p: write_html(result, p, comparison)),
         (junit, lambda p: write_junit(result, p)),
         (markdown, lambda p: write_markdown(result, p, comparison)),
@@ -296,6 +323,60 @@ def compare_command(
     print_comparison(out, comparison)
     if comparison.has_regressions:
         raise typer.Exit(ExitCode.FAILED)
+
+
+@app.command()
+def panel(
+    results: Annotated[
+        list[Path] | None,
+        typer.Argument(help="Result files, or folders of them.", show_default=".promptguard/runs"),
+    ] = None,
+    output: Annotated[Path, typer.Option("--output", "-o", help="Page to write.")] = Path(
+        "panel.html"
+    ),
+    alpha: Annotated[
+        float, typer.Option(min=0.0001, max=0.5, help="False-alarm limit per comparison.")
+    ] = 0.05,
+    limit: Annotated[int, typer.Option(min=1, max=100, help="Newest runs to show per suite.")] = 20,
+    open_page: Annotated[
+        bool, typer.Option("--open", help="Open the page in the default browser.")
+    ] = False,
+) -> None:
+    """Browse saved runs, their trend and their answers in one offline HTML page (FR-51)."""
+    with _user_errors():
+        runs, skipped = load_history(results or [HISTORY_FOLDER])
+        for message in skipped:
+            err.print(f"[yellow]Skipped[/] {escape(message)}")
+        if not runs:
+            raise ConfigError(
+                "No results found.",
+                hint=f"Save some with `promptguard run --history {HISTORY_FOLDER.as_posix()}`.",
+            )
+        write_panel(build_history(runs, alpha=alpha, limit=limit), output, alpha=alpha)
+    out.print(f"[green]Created[/] {escape(str(output))} from {len(runs)} run(s)")
+    if open_page:
+        typer.launch(output.resolve().as_uri())
+
+
+@app.command(name="rank")
+def rank_command(
+    result: Annotated[Path, typer.Argument(help="Result JSON to analyse.", dir_okay=False)],
+    variant: Annotated[
+        list[str] | None,
+        typer.Option("--variant", "-v", help="Only rank these variants; repeat the option."),
+    ] = None,
+    alpha: Annotated[
+        float, typer.Option(min=0.0001, max=0.5, help="Accepted chance of a false difference.")
+    ] = 0.05,
+) -> None:
+    """Rank the variants of a run and show which differences are more than chance (FR-52)."""
+    with _user_errors():
+        run_result = load_result(result)
+        try:
+            ranking = rank(run_result, alpha=alpha, variants=variant)
+        except ValueError as exc:
+            raise ConfigError(f"{result}: {exc}") from exc
+    print_ranking(out, ranking)
 
 
 CalibrationArg = Annotated[

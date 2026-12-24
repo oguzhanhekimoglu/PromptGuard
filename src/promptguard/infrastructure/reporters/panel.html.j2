@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{ script_hash | safe }}; style-src {{ style_hash | safe }}; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>PromptGuard panel</title>
+<style>{{ style | safe }}</style>
+</head>
+<body>
+<header>
+  <h1>PromptGuard</h1>
+  <div class="filters">
+    <label>Suite <select id="suite"></select></label>
+    <label>Run <select id="run"></select></label>
+    <label>Compare with <select id="base"></select></label>
+  </div>
+</header>
+<main>
+  <noscript><p>This page needs JavaScript. It works offline and sends nothing anywhere.</p></noscript>
+  <p id="verdict" role="status"></p>
+  <ul id="warnings"></ul>
+  <section id="trend" aria-labelledby="trend-title">
+    <h2 id="trend-title">Quality over time</h2>
+    <p class="hint">Mean pass rate per variant. Click a run to select it.</p>
+    <ul id="legend"></ul>
+    <div id="chart"></div>
+  </section>
+  <section aria-labelledby="variants-title">
+    <h2 id="variants-title">Variants in this run</h2>
+    <div class="scroll"><table id="variants"></table></div>
+  </section>
+  <section aria-labelledby="cases-title">
+    <h2 id="cases-title">Answers side by side</h2>
+    <div class="filters">
+      <label>Variant <select id="variant"></select></label>
+      <label>Show <select id="show">
+        <option value="all">all cases</option>
+        <option value="changed">changed cases</option>
+        <option value="failed">failed cases</option>
+      </select></label>
+      <label>Find <input id="find" type="search" autocomplete="off"></label>
+    </div>
+    <div class="split">
+      <ul id="cases" aria-label="Cases"></ul>
+      <div id="detail"></div>
+    </div>
+  </section>
+</main>
+<footer>PromptGuard {{ version }}</footer>
+<div id="tip" role="presentation" hidden></div>
+<script type="application/json" id="data">{{ data | safe }}</script>
+<script>{{ script | safe }}</script>
+</body>
+</html>

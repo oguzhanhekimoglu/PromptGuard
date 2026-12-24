@@ -22,6 +22,7 @@ as **untrusted input**:
 | Code execution from suite files | YAML is parsed with `yaml.safe_load` only | NFR-14 |
 | XSS through model output in HTML reports | Jinja2 autoescaping; covered by tests | NFR-15 |
 | Prompt injection against the LLM judge | Output is fenced with delimiters and the judge is told to ignore instructions inside it; covered by tests | NFR-16 |
+| Script injection through model output in the results panel | Output is embedded as escaped JSON and shown with `textContent`; the Content-Security-Policy admits only PromptGuard's own script by hash and blocks all network access; tested in a real browser | NFR-33 |
 | Leaked API keys | Suites hold only the *name* of an environment variable; keys never appear in errors, reports or the cache | NFR-31 |
 | Reading files outside the project | `file:` prompts are confined to the suite's folder, symlinks included | NFR-32 |
 | Markup or @mention injection in Markdown reports | HTML escaping, output only inside `<pre>`; covered by tests | NFR-15 |
@@ -35,4 +36,5 @@ PromptGuard talks only to the provider URL configured in the suite (default `htt
 and sends no telemetry. Use an `https://` URL whenever an API key is sent beyond your own machine.
 
 `--cache` stores model replies in plain text under `.promptguard/cache` (git-ignored). Delete the
-folder if prompts contained sensitive data.
+folder if prompts contained sensitive data. Result files, `--history` folders and the panel page contain
+prompts and answers too: check them before publishing.

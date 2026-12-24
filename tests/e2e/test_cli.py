@@ -74,7 +74,7 @@ class TestGlobalOptions:
         result = runner.invoke(app, ["--help"])
 
         assert result.exit_code == 0
-        for command in ("run", "validate", "compare", "init", "schema"):
+        for command in ("run", "validate", "compare", "panel", "rank", "init", "schema"):
             assert command in result.stdout
 
     @pytest.mark.req("NFR-10")
@@ -494,3 +494,78 @@ def test_markdown_report_is_written(suite: Path, tmp_path: Path) -> None:
     text = target.read_text(encoding="utf-8")
     assert "## PromptGuard: failed" in text
     assert "| fake | 1 / 2 |" in text
+
+
+class TestPanel:
+    @pytest.mark.req("FR-50")
+    @pytest.mark.req("FR-51")
+    def test_run_history_becomes_a_panel(self, suite: Path, tmp_path: Path) -> None:
+        folder, page = tmp_path / "runs", tmp_path / "panel.html"
+        first = runner.invoke(app, ["run", str(suite), "--history", str(folder), "--note", "v1"])
+        changed = _break_refund(suite)
+        suite.write_bytes(changed.read_bytes())
+        second = runner.invoke(app, ["run", str(suite), "--history", str(folder), "--note", "v2"])
+
+        result = runner.invoke(app, ["panel", str(folder), "-o", str(page)])
+
+        assert (first.exit_code, second.exit_code) == (0, 1)
+        assert len(list(folder.glob("*-suite.json"))) == 2
+        assert result.exit_code == 0
+        assert "from 2 run(s)" in result.stdout
+        text = page.read_text(encoding="utf-8")
+        assert '"note":"v1"' in text
+        assert '"note":"v2"' in text
+
+    @pytest.mark.req("FR-51")
+    def test_default_folder_and_skipped_files(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        folder = tmp_path / ".promptguard" / "runs"
+        folder.mkdir(parents=True)
+        _write(folder / "other.json", "{}")
+
+        result = runner.invoke(app, ["panel"])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "Skipped" in result.stderr
+        assert "No results found." in result.stderr
+        assert "--history .promptguard/runs" in result.stderr
+
+    @pytest.mark.req("FR-51")
+    def test_open_launches_the_browser(
+        self, suite: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        opened: list[str] = []
+        monkeypatch.setattr("promptguard.cli.typer.launch", opened.append)
+        saved, page = tmp_path / "r.json", tmp_path / "p.html"
+        runner.invoke(app, ["run", str(suite), "-o", str(saved)])
+
+        runner.invoke(app, ["panel", str(saved), "-o", str(page), "--open"])
+
+        assert opened == [page.resolve().as_uri()]
+
+
+@pytest.mark.req("FR-52")
+class TestRank:
+    def test_ranks_the_variants_of_a_run(self, suite: Path, tmp_path: Path) -> None:
+        data = yaml.safe_load(suite.read_text(encoding="utf-8"))
+        data["variants"] = [{"model": "a"}, {"model": "b"}, {"model": "c"}]
+        saved = tmp_path / "r.json"
+        runner.invoke(app, ["run", str(_write(suite, yaml.safe_dump(data))), "-o", str(saved)])
+
+        result = runner.invoke(app, ["rank", str(saved), "-v", "a", "-v", "b"])
+
+        assert result.exit_code == 0
+        assert "Ranking over 2 shared case(s)" in result.stdout
+        assert "may be chance" in result.stdout
+        assert "all 1 pair(s)" in result.stdout
+
+    def test_one_variant_cannot_be_ranked(self, suite: Path, tmp_path: Path) -> None:
+        saved = tmp_path / "r.json"
+        runner.invoke(app, ["run", str(suite), "-o", str(saved)])
+
+        result = runner.invoke(app, ["rank", str(saved)])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "need at least two variants to rank" in result.stderr

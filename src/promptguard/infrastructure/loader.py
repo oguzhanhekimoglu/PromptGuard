@@ -1,6 +1,7 @@
 """Read and validate suite files and result files (FR-01, FR-02, FR-30, NFR-07, NFR-14)."""
 
 import json
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, TypeVar
@@ -182,6 +183,34 @@ def suite_schema() -> str:
         "title": "PromptGuard suite",
     }
     return json.dumps(schema, indent=2) + "\n"
+
+
+def history_path(result: RunResult, folder: Path) -> Path:
+    """File for ``result`` in a history folder; names sort by time and do not collide."""
+    stem = re.sub(r"[^\w-]+", "-", Path(result.suite).stem) or "run"
+    return folder / f"{result.started_at:%Y%m%dT%H%M%S}-{result.started_at:%f}-{stem}.json"
+
+
+def load_history(paths: Sequence[Path]) -> tuple[list[RunResult], list[str]]:
+    """Read result files and every result directly inside the given folders (FR-51).
+
+    A folder may contain other JSON files; they are skipped and named in the second value.
+
+    Raises:
+        ConfigError: A path does not exist, or a file given by name is not a usable result.
+    """
+    results: dict[Path, RunResult] = {}
+    skipped: list[str] = []
+    for path in paths:
+        if not path.is_dir():
+            results[path.resolve()] = load_result(path)
+            continue
+        for file in sorted(path.glob("*.json")):
+            try:
+                results[file.resolve()] = load_result(file)
+            except ConfigError as exc:
+                skipped.append(exc.message)
+    return list(results.values()), skipped
 
 
 def save_result(result: RunResult, path: Path) -> None:

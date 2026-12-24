@@ -100,10 +100,11 @@ def _sampled(pairs: list[Pair]) -> list[Pair]:
 
 
 def _exact_change(old: CaseResult, new: CaseResult) -> Fraction:
-    return _exact_rate(new) - _exact_rate(old)
+    return exact_rate(new) - exact_rate(old)
 
 
-def _exact_rate(case: CaseResult) -> Fraction:
+def exact_rate(case: CaseResult) -> Fraction:
+    """Pass rate without rounding, so that equal sums compare as equal."""
     passed, total = case.sample()
     return Fraction(passed, max(1, total))
 

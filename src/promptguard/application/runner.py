@@ -61,7 +61,12 @@ class SuiteRunner:
         self.clock = clock
 
     def run(
-        self, suite: Suite, *, suite_name: str = "suite", cases: Sequence[Case] | None = None
+        self,
+        suite: Suite,
+        *,
+        suite_name: str = "suite",
+        cases: Sequence[Case] | None = None,
+        note: str | None = None,
     ) -> RunResult:
         """Run ``cases`` (default: all) on every variant of ``suite``.
 
@@ -102,6 +107,7 @@ class SuiteRunner:
             started_at=started_at,
             duration_s=max(0.0, self.clock() - started),
             interrupted=interrupted,
+            note=note,
             cases=[finished[i] for i in sorted(finished)],
         )
 
@@ -121,7 +127,9 @@ class SuiteRunner:
             messages = suite.prompts[prompt_name].render(case.vars)
         except TemplateRenderError as exc:
             attempts: tuple[AttemptResult, ...] = (AttemptResult(index=0, error=exc.message),)
+            rendered = None
         else:
+            rendered = "\n\n".join(f"[{m.role}]\n{m.content.strip()}" for m in messages)
             request = GenerationRequest(
                 model=variant.model,
                 messages=messages,
@@ -138,6 +146,7 @@ class SuiteRunner:
             tags=tuple(case.tags),
             pass_threshold=threshold,
             attempts=attempts,
+            rendered_prompt=rendered,
             deterministic={**suite.defaults.options, **variant.options}.get("temperature") == 0,
         )
 

@@ -11,6 +11,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from promptguard.application.comparator import CaseDiff, Comparison
+from promptguard.application.ranking import Ranking
 from promptguard.application.significance import VariantDiff
 from promptguard.domain.results import CaseResult, CaseStatus, RunResult
 from promptguard.infrastructure.reporters.formatting import (
@@ -157,3 +158,27 @@ def _changes_table(subject: str, rows: Sequence[tuple[str, CaseDiff | VariantDif
             format_p(diff.p_value),
         )
     return table
+
+
+def print_ranking(console: Console, ranking: Ranking) -> None:
+    """Variants from best to worst, and whether each one is really behind the best (FR-52)."""
+    table = Table(title=f"Ranking over {ranking.cases} shared case(s)", title_justify="left")
+    table.add_column("#", justify="right")
+    table.add_column("Variant", overflow="fold")
+    table.add_column("Mean pass rate", justify="right")
+    table.add_column("Compared with #1")
+    table.add_column("p", justify="right")
+    for place, variant in enumerate(ranking.variants, start=1):
+        verdict = "[red]worse[/]" if variant.behind else "[yellow]may be chance[/]"
+        table.add_row(
+            str(place),
+            escape(variant.variant),
+            format_rate(variant.rate),
+            "-" if variant.p_value is None else verdict,
+            format_p(variant.p_value),
+        )
+    console.print(table)
+    console.print(
+        f"[dim]p: paired permutation test, adjusted for all {len(ranking.p_values)} pair(s); "
+        f"{ranking.alpha:g} or less counts as a real difference.[/]"
+    )

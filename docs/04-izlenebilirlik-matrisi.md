@@ -54,6 +54,9 @@
 | FR-47 | promptguard label komutu, bir insanın model cevaplarını 1-5 arası pua… | S | 18 | `TestCalibration::test_label_then_calibrate`, `TestCalibration::test_published_calibration_set_is_valid` (+16) | ✅ |
 | FR-48 | promptguard calibrate komutu, bir veya daha çok hakem modelin insan p… | S | 21 | `TestCalibration::test_calibrate_without_scores_explains_what_to_do`, `TestCalibration::test_label_then_calibrate` (+19) | ✅ |
 | FR-49 | Hakem kriteri (rubric) test değişkenlerini kullanabilmeli; eksik deği… | S | 3 | `TestRubricVariables::test_missing_variable_is_found_before_the_run`, `TestRubricVariables::test_valid_suite` (+1) | ✅ |
+| FR-50 | run --history her sonucu zaman sıralı bir dosya adıyla klasörde birik… | S | 4 | `TestPanel::test_run_history_becomes_a_panel`, `TestHistoryFiles::test_names_sort_by_time_and_stay_portable` (+2) | ✅ |
+| FR-51 | promptguard panel komutu; kayıtlı çalıştırmaların kalite grafiğini, i… | S | 17 | `test_panel_renders_and_hostile_answers_stay_text`, `TestPanel::test_default_folder_and_skipped_files` (+15) | ✅ |
+| FR-52 | promptguard rank komutu, bir çalıştırmadaki varyantları ortalama geçm… | S | 11 | `TestRank::test_one_variant_cannot_be_ranked`, `TestRank::test_ranks_the_variants_of_a_run` (+9) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
 | NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 2 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
@@ -68,7 +71,7 @@
 | NFR-12 | Geçici sağlayıcı hataları yeniden deneme ile tolere edilmelidir (FR-1… | 3 deneme | 2 | `test_retries_transient_failures_with_exponential_backoff`, `test_rate_limit_is_retried` | ✅ |
 | NFR-13 | Kullanıcı Ctrl+C ile kesse bile o ana kadarki sonuçlar kaydedilmelidi… | — | 1 | `test_keyboard_interrupt_returns_partial_results` | ✅ |
 | NFR-14 | YAML dosyaları yalnızca güvenli yükleyici (safe_load) ile okunmalı; d… | 0 ihlal | 5 | `test_suite_variables_cannot_inject_templates`, `test_yaml_tags_cannot_execute_code[!!python/name:os.system]` (+3) | ✅ |
-| NFR-15 | HTML raporda model çıktıları HTML-kaçışlı (escape) gösterilmelidir; ç… | 0 ihlal | 2 | `test_html_report_escapes_model_output`, `test_markdown_report_neutralises_model_output` | ✅ |
+| NFR-15 | HTML raporda model çıktıları HTML-kaçışlı (escape) gösterilmelidir; ç… | 0 ihlal | 3 | `test_html_report_escapes_model_output`, `test_markdown_report_neutralises_model_output` (+1) | ✅ |
 | NFR-16 | LLM-as-judge'da test edilen çıktı, hakem prompt'unda sınırlayıcılarla… | Dokümante edilmiş test seti | 6 | `TestJudgeRequest::test_judge_is_deterministic_and_never_cached`, `TestJudgeRequest::test_message_layout` (+4) | ✅ |
 | NFR-17 | Bağımlılıklarda bilinen yüksek/kritik güvenlik açığı bulunmamalıdır. | 0 | 0 | pip-audit (CI `security` job) | ✅ (araç) |
 | NFR-18 | Statik güvenlik analizinde orta/yüksek seviye bulgu bulunmamalıdır. | 0 | 0 | bandit (CI `security` job) | ✅ (araç) |
@@ -80,11 +83,12 @@
 | NFR-24 | Statik tip denetimi (mypy --strict) | 0 hata | 0 | mypy --strict (CI `typecheck` job) | ✅ (araç) |
 | NFR-25 | Lint ve biçimlendirme (ruff) | 0 ihlal | 0 | ruff check + ruff format (CI `lint` job) | ✅ (araç) |
 | NFR-26 | Tüm genel (public) API'ler docstring içermelidir. | %100 | 0 | ruff pydocstyle rules (CI `lint` job) | ✅ (araç) |
-| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 40 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.calibrator]` (+38) | ✅ |
+| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 43 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.calibrator]` (+41) | ✅ |
 | NFR-28 | Windows, Linux ve macOS üzerinde çalışmalıdır. | 3 işletim sistemi | 0 | CI matrix: ubuntu / windows / macos | ✅ (araç) |
 | NFR-29 | Python 3.11, 3.12 ve 3.13 sürümlerini desteklemelidir. | 3 sürüm | 0 | CI matrix: Python 3.11 / 3.12 / 3.13 | ✅ (araç) |
 | NFR-30 | pip install / uv tool install ile tek komutta kurulabilmeli; ayrıca D… | — | 0 | CI `package` job (wheel install + Docker image) | ✅ (araç) |
 | NFR-31 | API anahtarları suite dosyasına yazılmamalı, yalnızca ortam değişkeni… | 0 ihlal | 5 | `TestApiKey::test_a_pasted_key_is_not_a_variable_name`, `TestApiKey::test_key_is_read_from_the_environment` (+3) | ✅ |
 | NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path t… | 0 ihlal | 2 | `test_files_outside_the_suite_folder_are_refused[False]`, `test_files_outside_the_suite_folder_are_refused[True]` | ✅ |
+| NFR-33 | Sonuç panelinde model çıktısı yalnızca metin olarak gösterilmeli; içe… | 0 ihlal | 4 | `test_panel_renders_and_hostile_answers_stay_text`, `test_hostile_answers_cannot_leave_the_data_element` (+2) | ✅ |
 
-**Kapsanan gereksinim:** 81 / 81
+**Kapsanan gereksinim:** 85 / 85

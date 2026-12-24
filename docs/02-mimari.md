@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SAD-001 |
-| Sürüm | 1.1 |
+| Sürüm | 1.2 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 24.12.2026 |
 | İlgili doküman | PG-SRS-001 |
@@ -91,6 +91,8 @@ src/promptguard/
 │   ├── runner.py          # SuiteRunner: varyant × test × tekrar, eşzamanlılık
 │   ├── calibrator.py      # hakemi puanlanmış cevaplarda çalıştırır
 │   ├── comparator.py      # baseline karşılaştırma, regresyon tespiti
+│   ├── history.py         # çalıştırmaları gruplar, her çifti karşılaştırır
+│   ├── ranking.py         # bir çalıştırmadaki varyantları sıralar
 │   └── significance.py    # hangi değişiklikler şansla açıklanamaz?
 └── infrastructure/
     ├── loader.py          # YAML safe_load + şema doğrulama + hata yolu
@@ -106,7 +108,8 @@ src/promptguard/
         ├── markdown.py    # PR / GitHub iş özeti
         ├── formatting.py  # ortak sayı biçimleri
         ├── html.py        # Jinja2, autoescape açık
-        └── junit.py       # JUnit XML
+        ├── junit.py       # JUnit XML
+        └── panel.py       # sonuç paneli (panel.html.j2, panel.css, panel.js)
 ```
 
 ## 4. Temel Akış — `promptguard run`
@@ -156,6 +159,7 @@ sequenceDiagram
 | ADR-10 | Ortak `JsonHttpClient` (kalıtım yerine kompozisyon) | Yeniden deneme mantığı tek yerde (DRY), her sağlayıcı yalnızca kendi protokolünü bilir | Ortak temel sınıf |
 | ADR-11 | API anahtarı yalnızca ortam değişkeninden, suite'te sadece değişkenin adı | Anahtarın depoya sızmasını tasarımla engeller (NFR-31) | YAML içinde anahtar |
 | ADR-12 | Regresyon kararı için kesin testler (Fisher, işaret değiştirme) ve Holm düzeltmesi, yalnız standart kütüphaneyle | Küçük örneklemde doğru, deterministik (NFR-02), ağır bağımlılık yok; ayrıntı: [06-istatistik.md](06-istatistik.md) | SciPy, normal yaklaşım, bootstrap |
+| ADR-13 | Panel, sunucu yerine **tek dosyalık statik HTML** | Açık port ve saldırı yüzeyi yok, kurulum gerektirmez; CI çıktısı olarak eklenebilir veya statik barındırılabilir. İstatistikler Python'da hesaplanır, betik yalnızca gösterir | Yerel web sunucusu, ön yüz çatısı |
 
 ## 6. Uygulanan Tasarım Prensipleri
 

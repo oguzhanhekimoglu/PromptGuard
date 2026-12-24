@@ -107,7 +107,7 @@ addopts = [
     "-ra",
     "--strict-markers",
     "--strict-config",
-    "-m", "not live",
+    "-m", "not live and not browser",
     "--cov=promptguard",
     "--cov-report=term-missing",
     "--cov-report=xml",
@@ -115,6 +115,7 @@ addopts = [
 markers = [
     "req(id): links a test to a requirement ID in docs/01-SRS.md (traceability)",
     "live: requires a running Ollama server (deselected by default)",
+    "browser: opens the panel in an installed Chrome or Edge (deselected by default)",
 ]
 filterwarnings = ["error"]
 

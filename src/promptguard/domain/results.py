@@ -57,6 +57,8 @@ class CaseResult(_Frozen):
     tags: tuple[str, ...] = ()
     pass_threshold: float = Field(ge=0, le=1)
     attempts: tuple[AttemptResult, ...]
+    rendered_prompt: str | None = None
+    """What the model was sent, so that two runs can be compared prompt by prompt (FR-51)."""
     deterministic: bool = False
     """Sampled at temperature 0, so repeats are copies and count as one observation (FR-45)."""
 
@@ -125,6 +127,8 @@ class RunResult(BaseModel):
     started_at: datetime
     duration_s: float = Field(ge=0)
     interrupted: bool = False
+    note: str | None = None
+    """What was different about this run, in the user's words (FR-50)."""
     cases: list[CaseResult] = Field(default_factory=list)
 
     @computed_field  # type: ignore[prop-decorator]
@@ -158,6 +162,8 @@ class VariantStats(_Frozen):
     variant: str
     total: int
     passed: int
+    mean_rate: float
+    """Mean pass rate of the cases; unlike :attr:`pass_rate` it ignores the pass threshold."""
     p50_latency_ms: float | None
     p95_latency_ms: float | None
     prompt_tokens: int | None
@@ -182,6 +188,7 @@ class VariantStats(_Frozen):
             variant=variant,
             total=len(cases),
             passed=sum(c.status == "passed" for c in cases),
+            mean_rate=sum(c.pass_rate for c in cases) / len(cases),
             p50_latency_ms=percentile(latencies, 50),
             p95_latency_ms=percentile(latencies, 95),
             prompt_tokens=_sum_known([a.prompt_tokens for a in attempts]),
