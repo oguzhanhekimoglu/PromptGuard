@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|
 | FR-01 | Sistem, sağlayıcı ayarlarını, prompt şablonlarını, varsayılanları ve … | M | 4 | `TestValidSuite::test_effective_variant_defaults_to_default_model`, `TestValidSuite::test_load_from_file` (+2) | ✅ |
 | FR-02 | Sistem, suite dosyasını çalıştırmadan önce bir şemaya göre doğrulamal… | M | 20 | `TestValidate::test_invalid_suite_exit_code_and_message`, `TestJsonSchema::test_invalid_schema_is_rejected_at_load_time` (+18) | ✅ |
-| FR-03 | promptguard validate <dosya> komutu, LLM çağırmadan yalnızca doğrulam… | M | 10 | `TestValidate::test_invalid_suite_exit_code_and_message`, `TestValidate::test_missing_file` (+8) | ✅ |
+| FR-03 | promptguard validate <dosya> komutu, LLM çağırmadan yalnızca doğrulam… | M | 11 | `TestValidate::test_invalid_suite_exit_code_and_message`, `TestValidate::test_missing_file` (+9) | ✅ |
 | FR-04 | Suite içindeki varsayılan değerler (defaults), test durumu düzeyinde … | S | 2 | `TestRepeat::test_case_level_overrides_defaults`, `TestValidSuite::test_effective_variant_defaults_to_default_model` | ✅ |
 | FR-05 | Test durumları etiketlenebilmeli (tags) ve --tag / --filter ile alt k… | S | 5 | `TestRun::test_tag_and_filter`, `TestSelection::test_by_name_case_insensitive` (+3) | ✅ |
 | FR-06 | Prompt'lar değişken içeren şablonlar olarak tanımlanabilmeli; test du… | M | 3 | `TestBasicRun::test_request_contains_rendered_prompt_model_and_options`, `test_renders_variables` (+1) | ✅ |
@@ -46,7 +46,7 @@
 | FR-39 | Sistem, OpenAI sohbet protokolünü konuşan sunucuları (LM Studio, vLLM… | S | 21 | `TestApiKey::test_a_pasted_key_is_not_a_variable_name`, `TestApiKey::test_key_is_read_from_the_environment` (+19) | ✅ |
 | FR-40 | Raporlar varyant başına p50 / p95 gecikmeyi ve girdi / çıktı token to… | S | 13 | `test_run_records_every_attempt`, `test_token_totals_are_reported_everywhere` (+11) | ✅ |
 | FR-41 | PR yorumu ve GitHub iş özeti için Markdown raporu üretilebilmelidir (… | S | 5 | `test_markdown_report_is_written`, `TestMarkdown::test_comparison_lists_changes_and_warnings` (+3) | ✅ |
-| FR-42 | promptguard schema komutu, editörlerde otomatik tamamlama için suite … | S | 11 | `TestSchema::test_examples_match_the_schema[offline-demo-promptguard]`, `TestSchema::test_examples_match_the_schema[prompt-regression-after]` (+9) | ✅ |
+| FR-42 | promptguard schema komutu, editörlerde otomatik tamamlama için suite … | S | 12 | `TestSchema::test_examples_match_the_schema[offline-demo-promptguard]`, `TestSchema::test_examples_match_the_schema[prompt-regression-after]` (+10) | ✅ |
 | FR-43 | Araç, başka depolarda tek adımla kullanılabilen bir GitHub Action ola… | C | 0 | CI `action` job (runs action.yml on the offline demo) | ✅ (araç) |
 | FR-44 | --alpha verildiğinde yalnızca istatistiksel olarak anlamlı düşüşler r… | S | 22 | `TestCompare::test_alpha_fails_on_a_proven_regression`, `TestCompare::test_alpha_ignores_changes_that_may_be_chance` (+20) | ✅ |
 | FR-45 | Karşılaştırma, her varyantın bütün testler üzerindeki toplam değişimi… | S | 15 | `TestSignificance::test_console`, `TestSignificance::test_html` (+13) | ✅ |
@@ -57,8 +57,10 @@
 | FR-50 | run --history her sonucu zaman sıralı bir dosya adıyla klasörde birik… | S | 4 | `TestPanel::test_run_history_becomes_a_panel`, `TestHistoryFiles::test_names_sort_by_time_and_stay_portable` (+2) | ✅ |
 | FR-51 | promptguard panel komutu; kayıtlı çalıştırmaların kalite grafiğini, i… | S | 18 | `test_a_link_opens_the_chosen_run_and_case`, `test_panel_renders_and_hostile_answers_stay_text` (+16) | ✅ |
 | FR-52 | promptguard rank komutu, bir çalıştırmadaki varyantları ortalama geçm… | S | 11 | `TestRank::test_one_variant_cannot_be_ranked`, `TestRank::test_ranks_the_variants_of_a_run` (+9) | ✅ |
+| FR-53 | Suite, seçilen metin değişkenlerinin yeniden yazılmış hâlleriyle de ç… | S | 20 | `test_variations_are_counted_and_reported`, `TestSuiteExpansion::test_a_test_can_replace_or_turn_off_the_default` (+18) | ✅ |
+| FR-54 | Raporlar, yeniden yazılmış girdilerdeki başarıyı orijinalleriyle karş… | S | 7 | `test_variations_are_counted_and_reported`, `TestRobustness::test_a_question_weighs_the_same_with_and_without_copies` (+5) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
-| NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 2 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` | ✅ |
+| NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 3 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` (+1) | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
 | NFR-04 | Sahte sağlayıcı ile 500 test durumluk bir suite hızlı tamamlanmalıdır. | < 10 s | 1 | `test_overhead_for_500_cases` | ✅ |
 | NFR-05 | --concurrency 4 ile çalıştırma, gecikmeli sahte sağlayıcıda seri çalı… | ≥ 2.5× | 1 | `test_concurrency_speeds_up_slow_models` | ✅ |
@@ -83,7 +85,7 @@
 | NFR-24 | Statik tip denetimi (mypy --strict) | 0 hata | 0 | mypy --strict (CI `typecheck` job) | ✅ (araç) |
 | NFR-25 | Lint ve biçimlendirme (ruff) | 0 ihlal | 0 | ruff check + ruff format (CI `lint` job) | ✅ (araç) |
 | NFR-26 | Tüm genel (public) API'ler docstring içermelidir. | %100 | 0 | ruff pydocstyle rules (CI `lint` job) | ✅ (araç) |
-| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 43 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.calibrator]` (+41) | ✅ |
+| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 45 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.calibrator]` (+43) | ✅ |
 | NFR-28 | Windows, Linux ve macOS üzerinde çalışmalıdır. | 3 işletim sistemi | 0 | CI matrix: ubuntu / windows / macos | ✅ (araç) |
 | NFR-29 | Python 3.11, 3.12 ve 3.13 sürümlerini desteklemelidir. | 3 sürüm | 0 | CI matrix: Python 3.11 / 3.12 / 3.13 | ✅ (araç) |
 | NFR-30 | pip install / uv tool install ile tek komutta kurulabilmeli; ayrıca D… | — | 0 | CI `package` job (wheel install + Docker image) | ✅ (araç) |
@@ -91,4 +93,4 @@
 | NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path t… | 0 ihlal | 2 | `test_files_outside_the_suite_folder_are_refused[False]`, `test_files_outside_the_suite_folder_are_refused[True]` | ✅ |
 | NFR-33 | Sonuç panelinde model çıktısı yalnızca metin olarak gösterilmeli; içe… | 0 ihlal | 7 | `test_a_broken_link_falls_back_to_the_latest_run[#case=<img src=x>&variant=no]`, `test_a_broken_link_falls_back_to_the_latest_run[#run=99&suite=-1]` (+5) | ✅ |
 
-**Kapsanan gereksinim:** 85 / 85
+**Kapsanan gereksinim:** 87 / 87

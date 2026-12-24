@@ -68,6 +68,18 @@
   {% endfor %}
 </table>
 
+{% if robustness %}
+<h2>Rewritten inputs against the originals</h2>
+<table>
+  <tr><th>Variant</th><th>Rewrite</th><th class="num">Cases</th><th class="num">Original</th><th class="num">Rewritten</th><th class="num">p (drop)</th></tr>
+  {% for r in robustness %}
+  <tr><td>{{ r.variant }}</td><td>{{ r.variation }}</td><td class="num">{{ r.cases }}</td>
+      <td class="num">{{ r.original_rate | rate }}</td><td class="num">{{ r.varied_rate | rate }}</td>
+      <td class="num">{{ r.p_value | p }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
 {% if comparison %}
 <h2>Baseline comparison</h2>
 {% if comparison.alpha is not none %}<p class="muted">Only changes with p &le; {{ comparison.alpha }}

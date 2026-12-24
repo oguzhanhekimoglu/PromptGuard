@@ -6,6 +6,7 @@ Two questions are asked, each with the test that fits it:
 * Did *a variant* change as a whole? The per-case differences go through a paired permutation test.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Literal
@@ -76,7 +77,9 @@ def variant_diffs(pairs: list[Pair], alpha: float) -> tuple[VariantDiff, ...]:
     by_variant: dict[str, list[Pair]] = {}
     for old, new in pairs:
         by_variant.setdefault(new.variant, []).append((old, new))
-    changes = [[_exact_change(old, new) for old, new in group] for group in by_variant.values()]
+    changes = [
+        [new - old for old, new in _rates_by_question(group)] for group in by_variant.values()
+    ]
     adjusted = _directed_p_values(
         [sign_flip_p(c) for c in changes],
         [sign_flip_p([-d for d in c]) for c in changes],
@@ -89,18 +92,30 @@ def variant_diffs(pairs: list[Pair], alpha: float) -> tuple[VariantDiff, ...]:
 
 
 def _variant_diff(name: str, group: list[Pair], p_value: float, alpha: float) -> VariantDiff:
-    before = sum(old.pass_rate for old, _ in group) / len(group)
-    after = sum(new.pass_rate for _, new in group) / len(group)
+    rates = _rates_by_question(group)
+    before = float(sum(old for old, _ in rates) / len(rates))
+    after = float(sum(new for _, new in rates) / len(rates))
     change = classify(after - before, 0.0, p_value, alpha)
     return VariantDiff(name, change, len(group), before, after, p_value)
 
 
+def _rates_by_question(group: list[Pair]) -> list[tuple[Fraction, Fraction]]:
+    """Average a case with its variations: they rise and fall together, so they count once."""
+    old = rates_by_question([old for old, _ in group])
+    new = rates_by_question([new for _, new in group])
+    return [(old[question], new[question]) for question in old]
+
+
+def rates_by_question(cases: Iterable[CaseResult]) -> dict[str, Fraction]:
+    """Mean pass rate of every question over the case itself and its variations."""
+    rates: dict[str, list[Fraction]] = {}
+    for case in cases:
+        rates.setdefault(case.question, []).append(exact_rate(case))
+    return {question: sum(r, Fraction()) / len(r) for question, r in rates.items()}
+
+
 def _sampled(pairs: list[Pair]) -> list[Pair]:
     return [(old, new) for old, new in pairs if not (old.deterministic or new.deterministic)]
-
-
-def _exact_change(old: CaseResult, new: CaseResult) -> Fraction:
-    return exact_rate(new) - exact_rate(old)
 
 
 def exact_rate(case: CaseResult) -> Fraction:

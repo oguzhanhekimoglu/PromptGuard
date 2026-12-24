@@ -20,6 +20,7 @@ LLM'ler aynı soruya farklı cevap verebilir. Hiçbir şey değişmeden iki kez 
 - **Kanıt yetersizse söylenir:** Anlamlı olmayan değişiklikler `INCONCLUSIVE` (belirsiz) olarak gösterilir. Tekrar sayısı bir testin bozulduğunu kanıtlamaya hiçbir koşulda yetmiyorsa rapor gereken sayıyı yazar.
 - **Sıcaklık 0:** Tekrarlar aynı cevabın kopyasıdır, yeni kanıt değildir. Bu testler tek başına karar verdirmez, yalnızca genel teste katılır.
 - **Seed:** Suite'te sabit `seed` varsa her tekrar `seed + deneme numarası` ile gönderilir. Önceden bütün tekrarlar aynı seed'i kullanıyordu; sonuç tekrarlanabilirdi ama denemeler bağımsız değildi.
+- **Yeniden yazılmış girdiler (`vary`):** Bir sorunun Türkçe karaktersiz ya da yazım hatalı kopyaları birlikte iyileşip bozulur, yani bağımsız kanıt değildir. Varyant testi ve `rank`, bir soruyu bütün kopyalarının ortalamasıyla **bir kez** sayar.
 
 Raporlardaki varyant geçme oranları ayrıca %95 **Wilson güven aralığı** ile verilir: 6/6 sonucu "%100" değil, "%61-100" demektir.
 

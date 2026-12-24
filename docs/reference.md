@@ -56,6 +56,25 @@ this line, as `promptguard init` does:
 # yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
 ```
 
+## Robustness: type like a hurried user
+
+`vary` also runs each test with a variable rewritten. Nothing else about the test changes, so the
+expected answer stays the same:
+
+```yaml
+defaults:
+  vary: { ticket: [ascii, typos, no_punctuation] }   # for every test that has `ticket`
+```
+
+| Rewrite | Example |
+|---|---|
+| `ascii` | `Şifremi unuttum!` → `Sifremi unuttum!` |
+| `typos` | swaps two letters in every third long word: `password` → `passowrd` |
+| `no_punctuation` | `Hello, where is it?` → `Hello where is it` |
+
+A test can set its own `vary`, or `vary: {}` to opt out. Rewrites that change nothing are skipped.
+The report compares each rewrite with the originals, and `-t vary:typos` runs one kind only.
+
 ## Providers
 
 | `provider.type` | Server | Settings |

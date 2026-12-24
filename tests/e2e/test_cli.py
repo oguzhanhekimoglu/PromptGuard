@@ -571,3 +571,18 @@ class TestRank:
 
         assert result.exit_code == ExitCode.USAGE
         assert "need at least two variants to rank" in result.stderr
+
+
+@pytest.mark.req("FR-53")
+@pytest.mark.req("FR-54")
+def test_variations_are_counted_and_reported(suite: Path) -> None:
+    text = suite.read_text(encoding="utf-8").replace(
+        "defaults: { model: fake }", "defaults: { model: fake, vary: { ticket: [typos] } }"
+    )
+    suite.write_text(text, encoding="utf-8")
+
+    checked = runner.invoke(app, ["validate", str(suite)])
+    result = runner.invoke(app, ["run", str(suite)])
+
+    assert "2 test(s), 2 variation(s), 1 variant(s), 4 job(s)" in checked.stdout
+    assert "Rewritten inputs against the originals" in result.stdout

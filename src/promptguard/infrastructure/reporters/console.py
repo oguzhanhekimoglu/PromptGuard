@@ -12,6 +12,7 @@ from rich.table import Table
 
 from promptguard.application.comparator import CaseDiff, Comparison
 from promptguard.application.ranking import Ranking
+from promptguard.application.robustness import Robustness, robustness
 from promptguard.application.significance import VariantDiff
 from promptguard.domain.results import CaseResult, CaseStatus, RunResult
 from promptguard.infrastructure.reporters.formatting import (
@@ -61,6 +62,8 @@ def print_run(console: Console, result: RunResult) -> None:
     """Results table, failure reasons and a summary line."""
     console.print(_results_table(result))
     console.print(_variant_table(result))
+    if rows := robustness(result):
+        console.print(_robustness_table(rows))
     _print_failures(console, result)
     console.print(f"\n{_summary_line(result)}")
     if result.interrupted:
@@ -99,6 +102,24 @@ def _variant_table(result: RunResult) -> Table:
             format_ms(stats.p95_latency_ms),
             format_count(stats.prompt_tokens),
             format_count(stats.completion_tokens),
+        )
+    return table
+
+
+def _robustness_table(rows: Sequence[Robustness]) -> Table:
+    table = Table(title="Rewritten inputs against the originals", title_justify="left")
+    table.add_column("Variant", overflow="fold")
+    table.add_column("Rewrite")
+    for heading in ("Cases", "Original", "Rewritten", "p (drop)"):
+        table.add_column(heading, justify="right")
+    for row in rows:
+        table.add_row(
+            escape(row.variant),
+            escape(row.variation),
+            str(row.cases),
+            format_rate(row.original_rate),
+            format_rate(row.varied_rate),
+            format_p(row.p_value),
         )
     return table
 

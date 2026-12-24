@@ -40,4 +40,4 @@
 | promptfoo, garak | Oranları güven aralığıyla göstermek | Eklendi (FR-46) |
 | promptfoo | Sonuçları tarayıcıda karşılaştırma | Eklendi (FR-51) |
 | garak | Küçük bir prompt injection / veri sızdırma test paketi | Aday |
-| PyRIT | Aynı mesajın dönüştürülmüş halleriyle (yazım hatası, başka dil) dayanıklılık testi | Aday |
+| PyRIT | Aynı mesajın dönüştürülmüş halleriyle (yazım hatası, başka dil) dayanıklılık testi | Eklendi (FR-53, FR-54); başka dile çeviri yok |

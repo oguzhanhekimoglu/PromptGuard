@@ -120,6 +120,30 @@
           ],
           "default": null,
           "title": "Pass Threshold"
+        },
+        "vary": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "enum": [
+                    "ascii",
+                    "typos",
+                    "no_punctuation"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Replaces `defaults.vary` for this test; `{}` turns it off.",
+          "title": "Vary"
         }
       },
       "required": [
@@ -207,6 +231,22 @@
           "minimum": 0,
           "title": "Pass Threshold",
           "type": "number"
+        },
+        "vary": {
+          "additionalProperties": {
+            "items": {
+              "enum": [
+                "ascii",
+                "typos",
+                "no_punctuation"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "Also run every test with this variable rewritten: name -> kinds of rewrite.",
+          "title": "Vary",
+          "type": "object"
         }
       },
       "title": "Defaults",

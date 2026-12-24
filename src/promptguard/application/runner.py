@@ -73,7 +73,7 @@ class SuiteRunner:
         A ``KeyboardInterrupt`` stops scheduling new jobs; results gathered so far are returned
         with ``interrupted=True`` so they can still be saved (NFR-13).
         """
-        selected = list(suite.tests if cases is None else cases)
+        selected = list(suite.cases() if cases is None else cases)
         jobs = [(variant, case) for variant in suite.effective_variants() for case in selected]
         services = Services(
             llm=self.provider,
@@ -138,8 +138,11 @@ class SuiteRunner:
             attempts = tuple(
                 self._attempt(index, request, case, services) for index in range(repeat)
             )
+        base_case, variation = case.varied_from or (None, None)
         return CaseResult(
             case=case.name,
+            base_case=base_case,
+            variation=variation,
             variant=variant.name,
             model=variant.model,
             prompt=prompt_name,

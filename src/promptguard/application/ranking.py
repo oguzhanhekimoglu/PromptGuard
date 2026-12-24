@@ -2,9 +2,10 @@
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import combinations
 
-from promptguard.application.significance import exact_rate
+from promptguard.application.significance import rates_by_question
 from promptguard.domain.results import CaseResult, RunResult
 from promptguard.domain.statistics import holm, sign_flip_p
 
@@ -52,12 +53,12 @@ def rank(
     shared = set.intersection(*(set(cases) for cases in table.values()))
     if not shared:
         raise ValueError("the variants have no test case in common")
-    rates = {
-        name: sum(exact_rate(cases[c]) for c in shared) / len(shared)
-        for name, cases in table.items()
+    questions = {
+        name: rates_by_question(cases[c] for c in sorted(shared)) for name, cases in table.items()
     }
+    rates = {name: sum(q.values()) / len(q) for name, q in questions.items()}
     pairs = list(combinations(table, 2))
-    adjusted = holm([_two_sided_p(table[a], table[b], shared) for a, b in pairs])
+    adjusted = holm([_two_sided_p(questions[a], questions[b]) for a, b in pairs])
     p_values = {frozenset(pair): p for pair, p in zip(pairs, adjusted, strict=True)}
     order = sorted(table, key=lambda name: rates[name], reverse=True)
     ranked = [RankedVariant(order[0], float(rates[order[0]]), None, behind=False)]
@@ -82,8 +83,6 @@ def _cases_by_variant(
     return table
 
 
-def _two_sided_p(
-    first: Mapping[str, CaseResult], second: Mapping[str, CaseResult], shared: Collection[str]
-) -> float:
-    changes = [exact_rate(second[c]) - exact_rate(first[c]) for c in shared]
+def _two_sided_p(first: Mapping[str, Fraction], second: Mapping[str, Fraction]) -> float:
+    changes = [second[question] - rate for question, rate in first.items()]
     return min(1.0, 2 * min(sign_flip_p(changes), sign_flip_p([-d for d in changes])))

@@ -1,0 +1,245 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
+# Do the models still understand customers who type without Turkish letters, with typos or without
+# punctuation? `vary` below creates those versions of all 40 label questions. The instructions are the
+# explicit English ones, the best of the four in confirm.yaml. llama3.2:1b is left out: at 15 %
+# correct there is nothing left to lose.
+#
+#   promptguard run examples/turkish-benchmark/robustness.yaml -o robustness.json
+
+version: 1
+description: Turkish questions as customers really type them
+
+defaults:
+  options: { temperature: 0.7, seed: 11001, num_predict: 80 }
+  repeat: 5
+  pass_threshold: 0.6
+  vary:
+    ticket: [ascii, typos, no_punctuation]
+    review: [ascii, typos, no_punctuation]
+
+variants:
+  - model: "llama3.2"
+  - model: "qwen3-vl:4b-instruct"
+  - model: "llama3.1:8b"
+  - model: "qwen3-vl:8b-instruct"
+  - model: "gemma3:12b"
+  - model: "qwen2.5:14b"
+
+prompts:
+  classify:
+    system: |
+      Sort the customer request, which is in Turkish, into one of four categories.
+      If it is about payments, invoices or refunds, your answer is: fatura
+      If it is about errors, crashes or slowness, your answer is: teknik
+      If it is about login, password, membership or personal data, your answer is: hesap
+      If it is none of these, your answer is: genel
+      Answer with a single word: fatura, teknik, hesap or genel. Write nothing else.
+    user: "{{ ticket }}"
+  sentiment:
+    system: |
+      If the customer who wrote this Turkish review is satisfied, your answer is: olumlu
+      If the customer is not satisfied, your answer is: olumsuz
+      Answer with a single word: olumlu or olumsuz. Write nothing else.
+    user: "{{ review }}"
+
+tests:
+  - name: "sınıf: çift çekim"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Aynı sipariş için kartımdan iki kez para çekilmiş." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: iade gelmedi"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İadem onaylandı ama param on gündür hesabıma yatmadı." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: fatura unvanı"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Faturada şirket unvanımız yanlış yazılmış, düzeltir misiniz?" }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: açılışta kapanıyor"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Uygulama her açtığımda kendi kendine kapanıyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: sepet hatası"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Sepete ürün eklerken 500 hatası alıyorum." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: şifre unutuldu"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Şifremi unuttum, giriş yapamıyorum." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: üyelik silme"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Üyeliğimi ve kişisel bilgilerimi silmenizi istiyorum." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: iş başvurusu"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Mağazanızda çalışmak istiyorum, eleman arıyor musunuz?" }
+    assert: [{ type: regex, pattern: '^\W*genel\W*$', ignore_case: true }]
+  - name: "duygu: düz övgü"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Kargo hızlıydı, ürün de tam anlatıldığı gibi." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: düz şikâyet"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "İki günde bozuldu, paramı geri istiyorum." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: fena değil"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Doğrusu hiç fena değilmiş, bir tane daha alacağım." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: beğenmedim diyemem"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Beğenmedim desem yalan olur, evde herkes kullanıyor." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: ironi"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Harika, üçüncü kez yanlış ürün geldi. Tebrik ederim!" }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: beklenti altı"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Anlatıldığı kadar iyi olmasını beklerdim, hayal kırıklığı." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: çekince sonra memnuniyet"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Önce tereddüt ettim ama iyi ki almışım." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: tavsiye etmem"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Ucuz diye aldım, kimseye tavsiye etmem." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "sınıf: iptal iadesi"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İptal ettiğim siparişin parası kartıma geri yatmadı." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: fazla tutar"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Etikette 300 TL yazıyordu, benden 340 TL alınmış." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: e-fatura"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Geçen ayki faturamın PDF'ini gönderebilir misiniz?" }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: taksit iadesi"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İptal ettiğim siparişin taksitleri hâlâ kartıma yansıyor." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: donma"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Arama yapınca ekran donuyor, telefonu yeniden başlatmam gerekiyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: yavaş"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Son güncellemeden beri site çok yavaş açılıyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: resim yok"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Ürün fotoğrafları yüklenmiyor, boş kutu görünüyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: e-posta değişikliği"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Kayıtlı e-posta adresimi nasıl değiştirebilirim?" }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: kilitlenme"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Çok kez yanlış şifre girdim, üyeliğim kilitlendi." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: telefon güncelleme"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Profilimdeki telefon numarası eski, güncellemek istiyorum." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: adres sorusu"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İzmir'deki mağazanız hangi semtte?" }
+    assert: [{ type: regex, pattern: '^\W*genel\W*$', ignore_case: true }]
+  - name: "sınıf: iş birliği"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Blogumda markanızı tanıtmak istiyorum, kiminle görüşmeliyim?" }
+    assert: [{ type: regex, pattern: '^\W*genel\W*$', ignore_case: true }]
+  - name: "duygu: beklediğimden iyi"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Beklediğimden çok daha kaliteli çıktı." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: teşekkür"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Sorunumu beş dakikada çözdüler, teşekkürler." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: pişman değilim"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Bu kadar para verdiğime hiç pişman değilim." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: eksiksiz"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Paket eksiksiz ve zamanında geldi." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: kusur yok"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Arasam da kusur bulamadım." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: annem bayıldı"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Anneme hediye aldım, bayıldı." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: iki hafta"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "İki hafta bekledim, kutu ezik geldi." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: çöp"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Paramı çöpe atmışım." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: ironi destek"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Destek ekibi süper, sadece dört gündür cevap vermiyorlar." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: bir daha"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Bir daha buradan alışveriş yapmam." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: fotoğraf farkı"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Fotoğraftakiyle gelen ürünün alakası yok." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: idare etmez"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Ucuz ama işimi görmedi." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]

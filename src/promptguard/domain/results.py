@@ -59,8 +59,17 @@ class CaseResult(_Frozen):
     attempts: tuple[AttemptResult, ...]
     rendered_prompt: str | None = None
     """What the model was sent, so that two runs can be compared prompt by prompt (FR-51)."""
+    base_case: str | None = None
+    """For a variation: the case it was made from (FR-53)."""
+    variation: str | None = None
+    """For a variation: how the input was rewritten."""
     deterministic: bool = False
     """Sampled at temperature 0, so repeats are copies and count as one observation (FR-45)."""
+
+    @property
+    def question(self) -> str:
+        """The case this belongs to; variations of one case are not independent evidence."""
+        return self.base_case or self.case
 
     @property
     def key(self) -> str:

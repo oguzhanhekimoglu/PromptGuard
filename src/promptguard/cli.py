@@ -280,10 +280,12 @@ def validate(suite_path: SuiteArg = Path("promptguard.yaml")) -> None:
     """Check a suite file without calling any model."""
     with _user_errors():
         suite = load_suite(suite_path)
-    variants = suite.effective_variants()
+    variants, cases = suite.effective_variants(), suite.cases()
+    varied = len(cases) - len(suite.tests)
     out.print(
         f"[green]OK[/] {escape(str(suite_path))}: {len(suite.tests)} test(s), "
-        f"{len(variants)} variant(s), {len(suite.tests) * len(variants)} job(s)"
+        + (f"{varied} variation(s), " if varied else "")
+        + f"{len(variants)} variant(s), {len(cases) * len(variants)} job(s)"
     )
     out.print(f"Models: {escape(', '.join(suite.models_in_use()))}")
 

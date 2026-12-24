@@ -10,6 +10,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from promptguard.application.comparator import Comparison
+from promptguard.application.robustness import robustness
 from promptguard.domain.results import RunResult
 from promptguard.infrastructure.reporters.formatting import (
     format_count,
@@ -50,6 +51,7 @@ def to_markdown(result: RunResult, comparison: Comparison | None = None) -> str:
     if result.interrupted:
         lines += ["**Run interrupted: results are partial.**", ""]
     lines += _variant_section(result)
+    lines += _robustness_section(result)
     if comparison:
         lines += _comparison_section(comparison)
     lines += _failure_section(result)
@@ -72,6 +74,30 @@ def _variant_section(result: RunResult) -> list[str]:
             for s in result.variant_stats()
         ],
     )
+
+
+def _robustness_section(result: RunResult) -> list[str]:
+    rows = robustness(result)
+    if not rows:
+        return []
+    return [
+        "### Rewritten inputs against the originals",
+        "",
+        *_table(
+            ["Variant", "Rewrite", "Cases", "Original", "Rewritten", "p (drop)"],
+            [
+                [
+                    _inline(r.variant),
+                    _inline(r.variation),
+                    str(r.cases),
+                    format_rate(r.original_rate),
+                    format_rate(r.varied_rate),
+                    format_p(r.p_value),
+                ]
+                for r in rows
+            ],
+        ),
+    ]
 
 
 def _comparison_section(comparison: Comparison) -> list[str]:

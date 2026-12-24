@@ -78,6 +78,7 @@ src/promptguard/
 │   ├── agreement.py       # insan-hakem uyumu: ağırlıklı kappa, bootstrap
 │   ├── calibration.py     # kalibrasyon dosyası, insan puanları, sonuç
 │   ├── statistics.py      # kesin testler, Holm düzeltmesi, Wilson aralığı
+│   ├── variations.py      # girdiyi gerçek kullanıcı gibi yeniden yazar (ascii, typos...)
 │   ├── ports.py           # LLMProvider, Embedder Protocol tanımları
 │   ├── templating.py      # Jinja2 StrictUndefined ile şablon çözme
 │   └── assertions/
@@ -93,6 +94,7 @@ src/promptguard/
 │   ├── comparator.py      # baseline karşılaştırma, regresyon tespiti
 │   ├── history.py         # çalıştırmaları gruplar, her çifti karşılaştırır
 │   ├── ranking.py         # bir çalıştırmadaki varyantları sıralar
+│   ├── robustness.py      # yeniden yazılmış girdileri orijinalleriyle karşılaştırır
 │   └── significance.py    # hangi değişiklikler şansla açıklanamaz?
 └── infrastructure/
     ├── loader.py          # YAML safe_load + şema doğrulama + hata yolu

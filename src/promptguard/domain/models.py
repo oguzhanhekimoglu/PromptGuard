@@ -4,12 +4,13 @@ from collections import Counter
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Self, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from promptguard.domain.assertions import Assertion, registered_types
 from promptguard.domain.ports import Message
 from promptguard.domain.templating import render as render_template
 from promptguard.domain.templating import required_variables
+from promptguard.domain.variations import Variation, vary
 
 if TYPE_CHECKING:
     AnyAssertion = Assertion
@@ -21,6 +22,7 @@ else:
         Field(discriminator="type"),
     ]
 
+VaryConfig = dict[str, list[Variation]]
 ModelOptions = dict[str, float | int | str | bool]
 
 
@@ -100,6 +102,10 @@ class Defaults(_Strict):
     options: ModelOptions = Field(default_factory=dict)
     repeat: int = Field(default=1, ge=1, le=100)
     pass_threshold: float = Field(default=1.0, ge=0, le=1)
+    vary: VaryConfig = Field(
+        default_factory=dict,
+        description="Also run every test with this variable rewritten: name -> kinds of rewrite.",
+    )
 
 
 class JudgeConfig(_Strict):
@@ -147,6 +153,38 @@ class Case(_Strict):
     tags: list[str] = Field(default_factory=list)
     repeat: int | None = Field(default=None, ge=1, le=100)
     pass_threshold: float | None = Field(default=None, ge=0, le=1)
+    vary: VaryConfig | None = Field(
+        default=None, description="Replaces `defaults.vary` for this test; `{}` turns it off."
+    )
+    _varied_from: tuple[str, Variation] | None = PrivateAttr(default=None)
+
+    @property
+    def varied_from(self) -> tuple[str, Variation] | None:
+        """Name of the original test and the rewrite applied, if this is a variation (FR-53)."""
+        return self._varied_from
+
+    def variations(self, config: VaryConfig) -> list["Case"]:
+        """One copy per rewrite that changes anything; a second identical input proves nothing."""
+        kinds = dict.fromkeys(kind for kinds in config.values() for kind in kinds)
+        copies = []
+        for kind in kinds:
+            rewritten = {
+                name: vary(self.vars[name], kind)
+                for name, wanted in config.items()
+                if kind in wanted and isinstance(self.vars.get(name), str)
+            }
+            if all(self.vars[name] == text for name, text in rewritten.items()):
+                continue
+            copy = self.model_copy(
+                update={
+                    "name": f"{self.name} [{kind}]",
+                    "vars": {**self.vars, **rewritten},
+                    "tags": [*self.tags, f"vary:{kind}"],
+                }
+            )
+            copy._varied_from = (self.name, kind)
+            copies.append(copy)
+        return copies
 
 
 class Suite(_Strict):
@@ -171,6 +209,7 @@ class Suite(_Strict):
             *self._missing_services(),
             *self._missing_variables(),
             *self._missing_rubric_variables(),
+            *self._unknown_varied_variables(),
         ]
         if problems:
             raise ValueError("; ".join(problems))
@@ -198,7 +237,7 @@ class Suite(_Strict):
     def _duplicate_names(self) -> list[str]:
         problems = [
             f"duplicate test name {name!r}"
-            for name, n in Counter(c.name for c in self.tests).items()
+            for name, n in Counter(c.name for c in self.cases()).items()
             if n > 1
         ]
         problems += [
@@ -239,6 +278,29 @@ class Suite(_Strict):
             if (missing := assertion.template_variables() - set(case.vars))
         ]
 
+    def _unknown_varied_variables(self) -> list[str]:
+        problems = [
+            f"tests[{i}].vary: {name!r} is not a text variable of this test"
+            for i, case in enumerate(self.tests)
+            for name in case.vary or {}
+            if not isinstance(case.vars.get(name), str)
+        ]
+        known = {name for c in self.tests for name, v in c.vars.items() if isinstance(v, str)}
+        problems += [
+            f"defaults.vary: no test has a text variable {name!r}"
+            for name in self.defaults.vary
+            if name not in known
+        ]
+        return problems
+
+    def cases(self) -> list[Case]:
+        """Every test, each followed by its variations (FR-53)."""
+        found = []
+        for case in self.tests:
+            config = self.defaults.vary if case.vary is None else case.vary
+            found += [case, *case.variations(config)]
+        return found
+
     def effective_variants(self) -> list[Variant]:
         """The variants to run; a single default-model variant when none are listed."""
         if self.variants:
@@ -261,7 +323,7 @@ class Suite(_Strict):
         self, *, tags: set[str] | None = None, name_contains: str | None = None
     ) -> list[Case]:
         """Test cases matching any of ``tags`` and containing ``name_contains`` (FR-05)."""
-        selected = self.tests
+        selected = self.cases()
         if tags:
             selected = [c for c in selected if tags & set(c.tags)]
         if name_contains:

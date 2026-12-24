@@ -10,6 +10,7 @@ from pathlib import Path
 from jinja2 import Environment
 
 from promptguard.application.comparator import Comparison
+from promptguard.application.robustness import robustness
 from promptguard.domain.results import RunResult
 from promptguard.infrastructure.reporters.formatting import (
     format_count,
@@ -42,6 +43,7 @@ def to_html(result: RunResult, comparison: Comparison | None = None) -> str:
         case_names=case_names,
         matrix=matrix,
         stats=result.variant_stats(),
+        robustness=robustness(result),
     )
 
 
