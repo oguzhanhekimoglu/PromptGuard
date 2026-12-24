@@ -3,6 +3,7 @@
 import re
 import shutil
 import subprocess
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -56,13 +57,22 @@ def _run(day: int, passed: int) -> RunResult:
     )
 
 
-def _open(tmp_path: Path, view: str = "") -> str:
+def _varied_run() -> RunResult:
+    run = _run(0, 20)
+    original, copy = run.cases[0], _run(1, 0).cases[0]
+    varied = copy.model_copy(
+        update={"case": "first [typos]", "base_case": "first", "variation": "typos"}
+    )
+    return run.model_copy(update={"cases": [original, varied]})
+
+
+def _open(tmp_path: Path, view: str = "", runs: Sequence[RunResult] = ()) -> str:
     """The page as the browser sees it after its script ran."""
     browser = _find_browser()
     if browser is None:
         pytest.skip("no Chrome or Edge found")
     page = tmp_path / "panel.html"
-    write_panel(build_history([_run(0, 20), _run(1, 0)]), page, alpha=0.05)
+    write_panel(build_history(runs or [_run(0, 20), _run(1, 0)]), page, alpha=0.05)
     command = [
         browser,
         "--headless=new",
@@ -90,6 +100,19 @@ def test_panel_renders_and_hostile_answers_stay_text(tmp_path: Path) -> None:
     assert "<title>PromptGuard panel</title>" in dom
     assert "<img" not in dom
     assert dom.count("<script") == 2
+    assert re.search(r'<section id="rewrites-section"[^>]* hidden', dom)
+
+
+@pytest.mark.browser
+@pytest.mark.req("FR-54")
+def test_rewritten_inputs_are_shown_next_to_their_originals(tmp_path: Path) -> None:
+    dom = _open(tmp_path, "#case=first [typos]", [_varied_run()])
+
+    assert not re.search(r'<section id="rewrites-section"[^>]* hidden', dom)
+    row = ["m", "typos", "1", "100%", "0%", "0.500"]
+    assert row == re.findall(r"<td[^>]*>([^<]*)</td>", dom.split('id="rewrites"')[1])[:6]
+    assert '<option value="case:first">Case first</option>' in dom
+    assert '<mark class="changed">version 0</mark>' in dom
 
 
 @pytest.mark.browser

@@ -18,7 +18,7 @@ Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün m
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **562** | — |
+| Otomatik test sayısı | — | **563** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,7** (birleşik) | ✅ |
 | Mutasyon skoru (domain + application) | ≥ %70 | **%95,0** (1.826 / 1.923 mutant öldürüldü; CI ölçümü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,1) | ✅ |
@@ -64,7 +64,7 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 | Uçtan uca (CLI) | 67 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
 | Mimari | 46 | Katman bağımlılık kuralları (her modül için) |
-| Tarayıcı | 5 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
+| Tarayıcı | 6 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
 | Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
 

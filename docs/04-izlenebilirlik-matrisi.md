@@ -58,7 +58,7 @@
 | FR-51 | promptguard panel komutu; kayıtlı çalıştırmaların kalite grafiğini, i… | S | 18 | `test_a_link_opens_the_chosen_run_and_case`, `test_panel_renders_and_hostile_answers_stay_text` (+16) | ✅ |
 | FR-52 | promptguard rank komutu, bir çalıştırmadaki varyantları ortalama geçm… | S | 11 | `TestRank::test_one_variant_cannot_be_ranked`, `TestRank::test_ranks_the_variants_of_a_run` (+9) | ✅ |
 | FR-53 | Suite, seçilen metin değişkenlerinin yeniden yazılmış hâlleriyle de ç… | S | 20 | `test_variations_are_counted_and_reported`, `TestSuiteExpansion::test_a_test_can_replace_or_turn_off_the_default` (+18) | ✅ |
-| FR-54 | Raporlar, yeniden yazılmış girdilerdeki başarıyı orijinalleriyle karş… | S | 7 | `test_variations_are_counted_and_reported`, `TestRobustness::test_a_question_weighs_the_same_with_and_without_copies` (+5) | ✅ |
+| FR-54 | Raporlar, yeniden yazılmış girdilerdeki başarıyı orijinalleriyle karş… | S | 8 | `test_rewritten_inputs_are_shown_next_to_their_originals`, `test_variations_are_counted_and_reported` (+6) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
 | NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 3 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` (+1) | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |

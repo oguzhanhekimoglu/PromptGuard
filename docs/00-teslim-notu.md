@@ -33,7 +33,7 @@ LLM tabanlı uygulamalarda bir prompt'u değiştirmek ya da daha küçük bir mo
 
 | Metrik | Hedef | Sonuç |
 |---|---|---|
-| Otomatik test | — | 562 |
+| Otomatik test | — | 563 |
 | Kod kapsamı (satır + dal) | ≥ %85 | %99,7 |
 | Mutasyon skoru | ≥ %70 | %95,0 |
 | Gereksinim kapsamı | Tüm *Must* gereksinimleri | 87 gereksinimin tamamı |

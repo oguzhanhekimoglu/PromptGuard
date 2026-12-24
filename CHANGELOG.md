@@ -22,7 +22,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   the rendered prompt of each case.
 - `promptguard rank` orders the variants of a run and shows which gaps are more than chance.
 - **Robustness testing:** `vary: { ticket: [ascii, typos, no_punctuation] }` also runs every test the way
-  hurried users type. Reports compare the rewritten inputs with the originals, and the copies of a
+  hurried users type. Reports and the panel compare the rewritten inputs with the originals, and the copies of a
   question count as one piece of evidence in `--alpha` and `rank`.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.

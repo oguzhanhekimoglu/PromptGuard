@@ -260,6 +260,21 @@
       cell("", badge(change), change === "unchanged" ? "" : ` ${pValue(p)}`)];
   }
 
+  function renderRewrites() {
+    const rows = run().rewrites;
+    $("rewrites-section").hidden = rows.length === 0;
+    const head = ["Variant", "Rewrite", "Cases", "Original", "Rewritten", "p (drop)"];
+    const cell = (i, text) => el("td", { class: i > 1 ? "num" : "" }, text);
+    $("rewrites").replaceChildren(
+      el("thead", {}, el("tr", {}, ...head.map((h, i) =>
+        el("th", { scope: "col", class: i > 1 ? "num" : "" }, h)))),
+      el("tbody", {}, ...rows.map((r) => el("tr", {}, ...[
+        r.variant, r.kind, String(r.cases), percent(r.original), percent(r.rewritten),
+        pValue(r.p).replace("p = ", "").replace("p ", ""),
+      ].map((text, i) => cell(i, text))))),
+    );
+  }
+
   // ---------------------------------------------------------------- cases
   function caseRows() {
     const rows = run().cases.filter((c) => c.variant === state.variant).map((c) => {
@@ -299,7 +314,12 @@
     const variants = run().variants
       .filter((v) => v.name !== state.variant && caseOf(run(), v.name, state.caseName))
       .map((v) => [`variant:${v.name}`, `Variant ${v.name}`]);
-    return [...runs, ...variants];
+    const { question } = caseOf(run(), state.variant, state.caseName);
+    const versions = run().cases
+      .filter((c) => c.variant === state.variant && c.question === question
+        && c.name !== state.caseName)
+      .map((c) => [`case:${c.name}`, `Case ${c.name}`]);
+    return [...runs, ...versions, ...variants];
   }
   function otherCase() {
     const split = state.other.indexOf(":");
@@ -307,6 +327,7 @@
     if (state.other.startsWith("run:")) {
       return caseOf(suite().runs[Number(value)], state.variant, state.caseName);
     }
+    if (state.other.startsWith("case:")) return caseOf(run(), state.variant, value);
     return state.other ? caseOf(run(), value, state.caseName) : undefined;
   }
   function renderDetail() {
@@ -372,6 +393,7 @@
     renderVerdict();
     renderTrend();
     renderVariants();
+    renderRewrites();
     renderCases();
     renderDetail();
   }

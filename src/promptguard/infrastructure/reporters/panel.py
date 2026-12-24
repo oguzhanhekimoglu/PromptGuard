@@ -18,6 +18,7 @@ from jinja2 import Environment
 from promptguard import __version__
 from promptguard.application.comparator import Comparison
 from promptguard.application.history import SuiteHistory
+from promptguard.application.robustness import Robustness, robustness
 from promptguard.domain.results import AttemptResult, CaseResult, RunResult, VariantStats
 
 
@@ -77,6 +78,7 @@ def _run(run: RunResult) -> dict[str, Any]:
         "interrupted": run.interrupted,
         "variants": [_variant(v) for v in run.variant_stats()],
         "cases": [_case(c) for c in run.cases],
+        "rewrites": [_rewrite(r) for r in robustness(run)],
     }
 
 
@@ -92,9 +94,21 @@ def _variant(stats: VariantStats) -> dict[str, Any]:
     }
 
 
+def _rewrite(row: Robustness) -> dict[str, Any]:
+    return {
+        "variant": row.variant,
+        "kind": row.variation,
+        "cases": row.cases,
+        "original": row.original_rate,
+        "rewritten": row.varied_rate,
+        "p": row.p_value,
+    }
+
+
 def _case(case: CaseResult) -> dict[str, Any]:
     return {
         "name": case.case,
+        "question": case.question,
         "variant": case.variant,
         "rate": case.pass_rate,
         "status": case.status,

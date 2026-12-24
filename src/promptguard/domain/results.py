@@ -172,7 +172,10 @@ class VariantStats(_Frozen):
     total: int
     passed: int
     mean_rate: float
-    """Mean pass rate of the cases; unlike :attr:`pass_rate` it ignores the pass threshold."""
+    """Mean pass rate of the questions, whatever the pass threshold.
+
+    A case and its variations count as one question, as in comparisons and rankings.
+    """
     p50_latency_ms: float | None
     p95_latency_ms: float | None
     prompt_tokens: int | None
@@ -197,12 +200,19 @@ class VariantStats(_Frozen):
             variant=variant,
             total=len(cases),
             passed=sum(c.status == "passed" for c in cases),
-            mean_rate=sum(c.pass_rate for c in cases) / len(cases),
+            mean_rate=_mean_rate(cases),
             p50_latency_ms=percentile(latencies, 50),
             p95_latency_ms=percentile(latencies, 95),
             prompt_tokens=_sum_known([a.prompt_tokens for a in attempts]),
             completion_tokens=_sum_known([a.completion_tokens for a in attempts]),
         )
+
+
+def _mean_rate(cases: Sequence[CaseResult]) -> float:
+    questions: dict[str, list[float]] = {}
+    for case in cases:
+        questions.setdefault(case.question, []).append(case.pass_rate)
+    return sum(sum(rates) / len(rates) for rates in questions.values()) / len(questions)
 
 
 def percentile(values: Sequence[float], percent: int) -> float | None:

@@ -218,3 +218,4 @@ class TestRobustness:
         new = _run(_case("a", 4), _case("a", 4, "typos"), _case("a", 4, "ascii"), _case("b", 0))
 
         assert compare(old, new, alpha=0.05).variants[0].current_rate == 0.5
+        assert new.variant_stats()[0].mean_rate == 0.5
