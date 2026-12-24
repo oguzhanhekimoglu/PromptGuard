@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
+# Does a prompt edit really hurt, or is it chance? This file: the original prompt, which explains every category.
+#
+#   ollama pull llama3.2
+#   promptguard run examples/prompt-regression/before.yaml -o before.json
+#   promptguard run examples/prompt-regression/after.yaml --baseline before.json --alpha 0.05
+
+version: 1
+description: Ticket classifier, before the prompt edit
+
+defaults:
+  model: llama3.2
+  options: { temperature: 0.7, seed: 5001, num_predict: 10 }
+  repeat: 40            # sampled answers, so the pass rate of a case can be estimated
+  pass_threshold: 0     # this suite is judged by comparison, not case by case
+
+prompts:
+  classify:
+    system: |
+      Classify the support ticket. Reply with exactly one word:
+      billing   - payments, invoices, refunds
+      technical - errors, crashes, slowness
+      account   - login, profile, personal data
+      other     - everything else
+    user: "{{ ticket }}"
+
+tests:
+  - name: double charge
+    prompt: classify
+    vars: { ticket: "You charged my card twice for the same order." }
+    assert: [{ type: regex, pattern: '^\s*billing\b', ignore_case: true }]
+  - name: refund wait
+    prompt: classify
+    vars: { ticket: "My refund has still not arrived after two weeks." }
+    assert: [{ type: regex, pattern: '^\s*billing\b', ignore_case: true }]
+  - name: wrong invoice
+    prompt: classify
+    vars: { ticket: "The invoice shows a price I never agreed to." }
+    assert: [{ type: regex, pattern: '^\s*billing\b', ignore_case: true }]
+  - name: crash on start
+    prompt: classify
+    vars: { ticket: "The app closes by itself every time I open it." }
+    assert: [{ type: regex, pattern: '^\s*technical\b', ignore_case: true }]
+  - name: slow search
+    prompt: classify
+    vars: { ticket: "Searching takes over a minute since the update." }
+    assert: [{ type: regex, pattern: '^\s*technical\b', ignore_case: true }]
+  - name: upload error
+    prompt: classify
+    vars: { ticket: "I get error 500 when I upload a photo." }
+    assert: [{ type: regex, pattern: '^\s*technical\b', ignore_case: true }]
+  - name: change email
+    prompt: classify
+    vars: { ticket: "How do I change the email address on my profile?" }
+    assert: [{ type: regex, pattern: '^\s*account\b', ignore_case: true }]
+  - name: locked out
+    prompt: classify
+    vars: { ticket: "I am locked out after too many login attempts." }
+    assert: [{ type: regex, pattern: '^\s*account\b', ignore_case: true }]
+  - name: delete profile
+    prompt: classify
+    vars: { ticket: "Please delete my profile and all my data." }
+    assert: [{ type: regex, pattern: '^\s*account\b', ignore_case: true }]
+  - name: office hours
+    prompt: classify
+    vars: { ticket: "When is your office open on Fridays?" }
+    assert: [{ type: regex, pattern: '^\s*other\b', ignore_case: true }]
+  - name: job question
+    prompt: classify
+    vars: { ticket: "Are you hiring designers at the moment?" }
+    assert: [{ type: regex, pattern: '^\s*other\b', ignore_case: true }]
+  - name: Turkish refund
+    prompt: classify
+    vars: { ticket: "Faturamda iki kez ücret alınmış, iade istiyorum." }
+    assert: [{ type: regex, pattern: '^\s*billing\b', ignore_case: true }]

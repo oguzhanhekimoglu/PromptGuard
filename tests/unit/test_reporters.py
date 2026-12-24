@@ -7,9 +7,10 @@ from pathlib import Path
 import pytest
 from rich.console import Console
 
-from promptguard.application.comparator import compare
+from promptguard.application.comparator import Comparison, compare
 from promptguard.domain.results import AssertionResult, AttemptResult, CaseResult, RunResult
 from promptguard.infrastructure.reporters.console import print_comparison, print_run
+from promptguard.infrastructure.reporters.formatting import format_p
 from promptguard.infrastructure.reporters.html import to_html, write_html
 from promptguard.infrastructure.reporters.junit import to_junit_xml, write_junit
 from promptguard.infrastructure.reporters.markdown import to_markdown
@@ -94,6 +95,44 @@ class TestConsole:
         assert "REGRESSION" in text
         assert "big :: bad" in text
         assert "1 regression(s)" in text
+
+
+@pytest.mark.req("FR-45")
+class TestSignificance:
+    """All human-readable reports show the verdict per variant and the p-values."""
+
+    @pytest.fixture
+    def comparison(self, result: RunResult) -> Comparison:
+        baseline = result.model_copy(update={"cases": [_case("bad", "big", True)]})
+        return compare(baseline, result, alpha=0.05)
+
+    def test_console(self, comparison: Comparison) -> None:
+        text = _render(print_comparison, comparison)
+
+        assert text.count("INCONCLUSIVE") == 2  # the case and its variant
+        assert "significance level 0.05" in text
+        assert "1.000" in text
+
+    def test_markdown(self, result: RunResult, comparison: Comparison) -> None:
+        text = to_markdown(result, comparison)
+
+        assert "0 regression(s) at significance level 0.05" in text
+        assert "| inconclusive | big | 100% | 0% | 1.000 |" in text
+        assert "| inconclusive | big :: bad | 100% | 0% | 1.000 |" in text
+
+    def test_html(self, result: RunResult, comparison: Comparison) -> None:
+        html = to_html(result, comparison)
+
+        assert html.count('class="inconclusive"') == 2
+        assert "adjusted for multiple testing" in html
+
+    def test_p_value_format(self) -> None:
+        assert [format_p(p) for p in (None, 0.0004, 0.001, 0.5)] == [
+            "-",
+            "<0.001",
+            "0.001",
+            "0.500",
+        ]
 
 
 @pytest.mark.req("FR-35")
@@ -197,7 +236,7 @@ class TestMarkdown:
 
         assert text.startswith("## PromptGuard: failed\n")
         assert "**4 passed, 1 failed, 1 errors** of 6 in 4.2 s (suite.yaml)" in text
-        assert "| big | 1 / 3 | 1,500 ms | 1,500 ms | - | - |" in text
+        assert "| big | 1 / 3 | 6-79% | 1,500 ms | 1,500 ms | - | - |" in text
         assert "<pre>attempt 1: contains: reason-bad</pre>" in text
         assert "Baseline comparison" not in text
 

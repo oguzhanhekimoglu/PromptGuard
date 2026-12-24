@@ -21,6 +21,7 @@
   th { font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .passed { color: var(--ok); font-weight: 600; } .failed, .regression { color: var(--bad);
   font-weight: 600; } .error { color: var(--warn); font-weight: 600; }
+  .inconclusive { color: var(--warn); }
   .improvement { color: var(--ok); }
   details { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; padding: 8px 12px; }
   summary { cursor: pointer; }
@@ -58,10 +59,10 @@
 
 <h2>Quality, speed and tokens</h2>
 <table>
-  <tr><th>Variant</th><th class="num">Pass rate</th><th class="num">p50 latency</th><th class="num">p95 latency</th>
+  <tr><th>Variant</th><th class="num">Pass rate</th><th class="num">95% CI</th><th class="num">p50 latency</th><th class="num">p95 latency</th>
       <th class="num">Tokens in</th><th class="num">Tokens out</th></tr>
   {% for s in stats %}
-  <tr><td>{{ s.variant }}</td><td class="num">{{ s.pass_rate | rate }}</td>
+  <tr><td>{{ s.variant }}</td><td class="num">{{ s.pass_rate | rate }}</td><td class="num">{{ s.interval | interval }}</td>
       <td class="num">{{ s.p50_latency_ms | ms }}</td><td class="num">{{ s.p95_latency_ms | ms }}</td>
       <td class="num">{{ s.prompt_tokens | count }}</td><td class="num">{{ s.completion_tokens | count }}</td></tr>
   {% endfor %}
@@ -69,15 +70,27 @@
 
 {% if comparison %}
 <h2>Baseline comparison</h2>
+{% if comparison.alpha is not none %}<p class="muted">Only changes with p &le; {{ comparison.alpha }}
+(adjusted for multiple testing) count as regressions; "inconclusive" may be chance.</p>{% endif %}
 {% for w in comparison.warnings %}<p class="error">warning: {{ w }}</p>{% endfor %}
+{% if comparison.variants %}
 <table>
-  <tr><th>Change</th><th>Case</th><th class="num">Baseline</th><th class="num">Current</th></tr>
+  <tr><th>Overall</th><th>Variant</th><th class="num">Baseline</th><th class="num">Current</th><th class="num">p</th></tr>
+  {% for v in comparison.variants %}
+  <tr><td class="{{ v.change }}">{{ v.change }}</td><td>{{ v.variant }}</td>
+      <td class="num">{{ v.baseline_rate | rate }}</td><td class="num">{{ v.current_rate | rate }}</td>
+      <td class="num">{{ v.p_value | p }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+<table>
+  <tr><th>Change</th><th>Case</th><th class="num">Baseline</th><th class="num">Current</th><th class="num">p</th></tr>
   {% for d in comparison.diffs if d.change != "unchanged" %}
   <tr><td class="{{ d.change }}">{{ d.change }}</td><td>{{ d.key }}</td>
-      <td class="num">{{ "-" if d.baseline_rate is none else "%.0f%%" | format(d.baseline_rate * 100) }}</td>
-      <td class="num">{{ "-" if d.current_rate is none else "%.0f%%" | format(d.current_rate * 100) }}</td></tr>
+      <td class="num">{{ d.baseline_rate | rate }}</td><td class="num">{{ d.current_rate | rate }}</td>
+      <td class="num">{{ d.p_value | p }}</td></tr>
   {% else %}
-  <tr><td colspan="4" class="muted">No changes against the baseline.</td></tr>
+  <tr><td colspan="5" class="muted">No changes against the baseline.</td></tr>
   {% endfor %}
 </table>
 {% endif %}

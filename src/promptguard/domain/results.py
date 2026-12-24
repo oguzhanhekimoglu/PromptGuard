@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from promptguard.domain.statistics import wilson_interval
+
 RESULT_SCHEMA_VERSION = 1
 """Bump when the JSON layout of :class:`RunResult` changes incompatibly."""
 
@@ -55,6 +57,8 @@ class CaseResult(_Frozen):
     tags: tuple[str, ...] = ()
     pass_threshold: float = Field(ge=0, le=1)
     attempts: tuple[AttemptResult, ...]
+    deterministic: bool = False
+    """Sampled at temperature 0, so repeats are copies and count as one observation (FR-45)."""
 
     @property
     def key(self) -> str:
@@ -84,6 +88,10 @@ class CaseResult(_Frozen):
         """Average latency over attempts that produced output."""
         latencies = [a.latency_ms for a in self.attempts if a.latency_ms is not None]
         return sum(latencies) / len(latencies) if latencies else None
+
+    def sample(self) -> tuple[int, int]:
+        """``(passed, total)`` attempts."""
+        return sum(a.passed for a in self.attempts), len(self.attempts)
 
     def failure_reasons(self) -> list[str]:
         """Why the first failing attempt failed, one line per failed assertion or error."""
@@ -159,6 +167,11 @@ class VariantStats(_Frozen):
     def pass_rate(self) -> float:
         """Share of cases that passed, between 0 and 1."""
         return self.passed / self.total
+
+    @property
+    def interval(self) -> tuple[float, float]:
+        """95 % confidence interval of :attr:`pass_rate`, treating cases as a sample (FR-46)."""
+        return wilson_interval(self.passed, self.total)
 
     @classmethod
     def of(cls, variant: str, cases: Sequence[CaseResult]) -> "VariantStats":

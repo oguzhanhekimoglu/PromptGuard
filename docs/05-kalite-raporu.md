@@ -3,10 +3,10 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-QR-001 |
-| Sürüm | 1.1 |
+| Sürüm | 1.2 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 24.12.2026 |
-| Ürün sürümü | PromptGuard 0.2.0 |
+| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı (FR-44..FR-46) |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
 | Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
 
@@ -14,13 +14,13 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 75 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 78 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **383** | — |
+| Otomatik test sayısı | — | **435** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,5** (birleşik) | ✅ |
-| Mutasyon skoru (domain + application) | ≥ %70 | **%93,5** (855 / 914 mutant öldürüldü) | ✅ |
+| Mutasyon skoru (domain + application) | ≥ %70 | **%93,5** (1.227 / 1.314 mutant öldürüldü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,0) | ✅ |
 | En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (33,6)** | ✅ |
 | mypy `--strict` / ruff ihlali | 0 / 0 | **0 / 0** | ✅ |
@@ -36,7 +36,7 @@ Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün m
 |---|---|
 | Kaynak kod (src/) | ~3.200 satır, ~2.000 SLOC, 215 fonksiyon/sınıf/metot |
 | Test kodu (tests/) | ~3.500 satır — test kodu üretim koduyla aynı büyüklüktedir |
-| Modüller | 33 Python dosyası |
+| Modüller | 35 Python dosyası |
 | Kontrol (assertion) türleri | 13 |
 | CLI komutları | 5 (`run`, `validate`, `compare`, `init`, `schema`) |
 
@@ -48,9 +48,9 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
-| Fonksiyonel (FR) | 43 | 42 | 1 | — | — |
+| Fonksiyonel (FR) | 46 | 45 | 1 | — | — |
 | Fonksiyonel olmayan (NFR) | 32 | 18 | 14 | — | — |
-| **Toplam** | **75** | **60** | **15** | **0** | **0** |
+| **Toplam** | **78** | **63** | **15** | **0** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -58,12 +58,12 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 
 | Seviye | Test sayısı | Ne doğrular |
 |---|---|---|
-| Birim | 242 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
-| Özellik tabanlı (Hypothesis) | 4 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
+| Birim | 283 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
+| Özellik tabanlı (Hypothesis) | 5 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 55 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
-| Uçtan uca (CLI) | 41 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
+| Uçtan uca (CLI) | 45 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
-| Mimari | 34 | Katman bağımlılık kuralları (her modül için) |
+| Mimari | 36 | Katman bağımlılık kuralları (her modül için) |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
 | Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
 
@@ -76,7 +76,7 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 | Ortalama çevrimsel karmaşıklık | radon cc | **A (3,0)** |
 | En karmaşık fonksiyon | radon cc | 10 (sınırda; `SuiteRunner.run`, `cli.run`) |
 | Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `domain/models.py` 33,6 |
-| Statik tip denetimi | mypy --strict | 66 dosya, 0 hata |
+| Statik tip denetimi | mypy --strict | 70 dosya, 0 hata |
 | Lint (17 kural grubu, docstring dahil) | ruff | 0 ihlal |
 | Katman ihlali | mimari testler | 0 |
 | Mutasyon skoru | mutmut | %93,5 |
@@ -90,7 +90,9 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 5. **radon**, 0.2.0'da eklenen seçeneklerle `cli.run` fonksiyonunun sınırı aştığını (11) yakaladı; sağlayıcı kurulumu ve çıkış kodu kararı ayrı fonksiyonlara alındı.
 6. **mutmut**, 0.2.0'da skorun %80,7'ye düştüğünü gösterdi; zayıf noktalara yazılan 19 hedefli test skoru %93,5'e çıkardı.
 
-**İyileştirme alanı:** 914 mutanttan 59'u hayatta kaldı. 0.1.0'da bu sayı 789 mutantta 120'ydi.
+7. **Rakip incelemesi ve istatistik çalışması**, sabit `seed` kullanıldığında bütün tekrarların aynı örneği ürettiğini ortaya çıkardı; tekrarlar artık farklı ve tekrarlanabilir seed'lerle gönderiliyor.
+
+**İyileştirme alanı:** 1.314 mutanttan 85'i hayatta kaldı, 2'si zaman aşımına uğradı. Bu ölçümden sonra hayatta kalan dört mutantı hedefleyen üç test eklendi.
 
 ## 5. Güvenilirlik
 
@@ -141,6 +143,8 @@ Sahte sağlayıcıyla (LLM süresi hariç) Windows 11, Python 3.11 üzerinde öl
 
 Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billing` olarak yanlış sınıflandırdı. PromptGuard bu kalite farkını otomatik, tekrarlanabilir ve sayısal olarak ortaya koydu; ürünün amacına uygun çalıştığı (validation) gösterilmiştir.
 
+İkinci deneyde kısaltılan bir prompt'un ortalamayı yükselttiği halde bir testi %95'ten %5'e düşürdüğü istatistiksel olarak gösterildi (p < 0,001). Yöntem, 2.000 denemelik simülasyonda değişmeyen prompt için %1,4 yanlış alarm verdi: [06-istatistik.md](06-istatistik.md).
+
 ## 9. Süreç Kalitesi
 
 | Uygulama | Kanıt |
@@ -156,7 +160,7 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 1. Token toplamları yalnızca test edilen modele aittir; LLM hakeminin tükettiği token'lar rapora dahil değildir.
 2. Kullanılabilirlik (NFR-08) uçtan uca bir onboarding senaryosuyla otomatik doğrulanmaktadır (`init --offline` → `validate` → `run`, kod yazmadan 3 komut); gerçek kullanıcılarla gözlemsel bir deneme yapılmamıştır.
 3. LLM hakeminin kendi doğruluğu için insan etiketli bir kalibrasyon seti oluşturulması planlanmaktadır.
-4. Hayatta kalan 59 mutant bir sonraki sürümde incelenecektir.
+4. Hayatta kalan mutantlar bir sonraki sürümde incelenecektir.
 5. Önbellekten gelen yanıtlar ilk ölçülen gecikmeyi taşır; gecikme ölçümü için `--cache` kullanılmamalıdır.
 
 ## 11. Sonuç

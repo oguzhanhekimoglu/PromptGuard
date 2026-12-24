@@ -4,13 +4,22 @@ Statuses are written as words (PASS/FAIL/ERROR) rather than symbols so output st
 legacy Windows consoles and in CI logs without colour.
 """
 
+from collections.abc import Sequence
+
 from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from promptguard.application.comparator import Comparison
+from promptguard.application.comparator import CaseDiff, Comparison
+from promptguard.application.significance import VariantDiff
 from promptguard.domain.results import CaseResult, CaseStatus, RunResult
-from promptguard.infrastructure.reporters.formatting import format_count, format_ms, format_rate
+from promptguard.infrastructure.reporters.formatting import (
+    format_count,
+    format_interval,
+    format_ms,
+    format_p,
+    format_rate,
+)
 
 STATUS_STYLE: dict[CaseStatus, tuple[str, str]] = {
     "passed": ("PASS", "bold green"),
@@ -23,6 +32,7 @@ CHANGE_STYLE = {
     "improvement": "green",
     "new": "cyan",
     "removed": "magenta",
+    "inconclusive": "yellow",
     "unchanged": "dim",
 }
 
@@ -77,12 +87,13 @@ def _results_table(result: RunResult) -> Table:
 def _variant_table(result: RunResult) -> Table:
     table = Table(title="Per variant", title_justify="left")
     table.add_column("Variant", overflow="fold")
-    for heading in ("Passed", "p50", "p95", "Tokens in", "Tokens out"):
+    for heading in ("Passed", "95% CI", "p50", "p95", "Tokens in", "Tokens out"):
         table.add_column(heading, justify="right")
     for stats in result.variant_stats():
         table.add_row(
             escape(stats.variant),
             f"{stats.passed}/{stats.total}",
+            format_interval(stats.interval),
             format_ms(stats.p50_latency_ms),
             format_ms(stats.p95_latency_ms),
             format_count(stats.prompt_tokens),
@@ -114,23 +125,35 @@ def _summary_line(result: RunResult) -> str:
 
 def print_comparison(console: Console, comparison: Comparison) -> None:
     """Changes against the baseline; unchanged cases are summarised in one line."""
-    console.print(f"\n[bold]Baseline comparison[/] (tolerance {comparison.tolerance:.0%})")
+    console.print(f"\n[bold]Baseline comparison[/] ({_criteria(comparison)})")
     for warning in comparison.warnings:
         console.print(f"[yellow]warning:[/] {escape(warning)}")
     changed = [d for d in comparison.diffs if d.change != "unchanged"]
     if changed:
-        table = Table(show_header=True)
-        table.add_column("Change", no_wrap=True)
-        table.add_column("Case", overflow="fold")
-        table.add_column("Baseline", justify="right")
-        table.add_column("Current", justify="right")
-        for diff in changed:
-            table.add_row(
-                f"[{CHANGE_STYLE[diff.change]}]{diff.change.upper()}[/]",
-                escape(diff.key),
-                format_rate(diff.baseline_rate),
-                format_rate(diff.current_rate),
-            )
-        console.print(table)
+        console.print(_changes_table("Case", [(d.key, d) for d in changed]))
+    if comparison.variants:
+        console.print(_changes_table("Variant", [(v.variant, v) for v in comparison.variants]))
     unchanged = len(comparison.of("unchanged"))
     console.print(f"{unchanged} unchanged, {len(comparison.regressions)} regression(s)")
+
+
+def _criteria(comparison: Comparison) -> str:
+    text = f"tolerance {comparison.tolerance:.0%}"
+    return text if comparison.alpha is None else f"{text}, significance level {comparison.alpha:g}"
+
+
+def _changes_table(subject: str, rows: Sequence[tuple[str, CaseDiff | VariantDiff]]) -> Table:
+    table = Table(show_header=True)
+    table.add_column("Change", no_wrap=True)
+    table.add_column(subject, overflow="fold")
+    for heading in ("Baseline", "Current", "p"):
+        table.add_column(heading, justify="right")
+    for name, diff in rows:
+        table.add_row(
+            f"[{CHANGE_STYLE[diff.change]}]{diff.change.upper()}[/]",
+            escape(name),
+            format_rate(diff.baseline_rate),
+            format_rate(diff.current_rate),
+            format_p(diff.p_value),
+        )
+    return table

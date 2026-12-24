@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Statistical regression gate:** `run --baseline` and `compare` accept `--alpha 0.05`. Only changes
+  that chance cannot explain fail the build, per case (Fisher's exact test) and per variant (paired
+  permutation test), corrected for multiple testing. Everything else is shown as `inconclusive`.
+- Warnings when a run has too few repeats to prove anything.
+- 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
+- `alpha` input of the GitHub Action.
+- `examples/prompt-regression`, `scripts/simulate_gate.py`, and documents on the method and on
+  related tools.
+
+### Fixed
+
+- A fixed `seed` made every repeat of a case the same sample. Repeats now use `seed`, `seed + 1`, ...
+  Results stay reproducible, but may differ from runs made with 0.2.0.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

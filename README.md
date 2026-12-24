@@ -44,6 +44,40 @@ FAIL  llama3.2:1b :: password reset is non-urgent account   0/3 (0%)
 
 That is the decision PromptGuard is built for — backed by numbers instead of a few manual chats.
 
+## Regression or bad luck?
+
+Re-run an unchanged prompt and some pass rates will drop anyway. With `--alpha 0.05`, PromptGuard only
+fails the build for drops that chance cannot explain:
+
+```console
+promptguard run after.yaml --baseline before.json --alpha 0.05
+```
+
+A real example ([`examples/prompt-regression`](examples/prompt-regression/before.yaml)): shortening a
+classifier prompt on `llama3.2`, 12 cases, 40 samples each.
+
+| | Before | After | Verdict |
+|---|---:|---:|---|
+| All cases | 59% | 63% | inconclusive (p = 0.750) |
+| "refund wait" | 60% | 98% | improvement (p < 0.001) |
+| **"locked out"** | **95%** | **5%** | **regression (p < 0.001)** |
+
+The average went *up* while one kind of customer request broke almost completely.
+
+How often is each rule wrong? 2,000 simulated comparisons per row, 20 cases, 10 repeats
+([`scripts/simulate_gate.py`](scripts/simulate_gate.py)), share of builds that fail:
+
+| Truth | any drop | `--tolerance 0.2` | `--alpha 0.05` |
+|---|---:|---:|---:|
+| nothing changed (false alarm) | 100% | 68% | **1.4%** |
+| every case 20 points worse | 100% | 100% | **99.6%** |
+| every case 10 points worse | 100% | 98% | 65% |
+| one case completely broken | 100% | 100% | 78% |
+
+The price is that small drops need more cases or repeats to be proven; PromptGuard reports them as
+`inconclusive` and says when `repeat` is too low. Method and limits:
+[docs/06-istatistik.md](docs/06-istatistik.md) (Turkish).
+
 ## Quick start
 
 Requires Python ≥ 3.11, [uv](https://docs.astral.sh/uv/) and a running Ollama.
@@ -158,9 +192,9 @@ Every assertion accepts `not: true` to invert it. New types are one class plus `
 
 | Command | Purpose |
 |---|---|
-| `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [--markdown F] [-t TAG] [-k NAME] [-j N] [--cache]` | run and report |
+| `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [--alpha 0.05] [--markdown F] [-t TAG] [-k NAME] [-j N] [--cache]` | run and report |
 | `promptguard validate [SUITE]` | check a suite without calling a model |
-| `promptguard compare BASELINE CURRENT [--tolerance X]` | diff two saved runs |
+| `promptguard compare BASELINE CURRENT [--tolerance X] [--alpha X]` | diff two saved runs |
 | `promptguard schema [-o FILE]` | JSON Schema of suite files for editors |
 | `promptguard init [PATH] [--force] [--offline]` | create an example suite (`--offline` runs without Ollama) |
 
@@ -171,6 +205,9 @@ Every assertion accepts `not: true` to invert it. New types are one class plus `
 Reports show pass rate, p50/p95 latency and token totals per variant. `--cache` reuses replies to
 unchanged requests while you edit assertions; leave it off when measuring latency.
 
+A fixed `seed` is increased by one per repeat, so repeats are reproducible but not copies of each other.
+At `temperature: 0` they are copies; use a higher temperature to estimate pass rates.
+
 ### In CI
 
 ```yaml
@@ -178,6 +215,7 @@ unchanged requests while you edit assertions; leave it off when measuring latenc
   with:
     suite: promptguard.yaml
     baseline: baselines/main.json   # optional: fail on regressions
+    alpha: 0.05                     # optional: only on statistically significant ones
 - uses: actions/upload-artifact@v7
   if: always()
   with: { name: promptguard-report, path: promptguard-report }
@@ -195,6 +233,19 @@ docker run --rm -v "$PWD:/work" promptguard run promptguard.yaml
 
 Inside the container, point `provider.base_url` at `http://host.docker.internal:11434`.
 
+## Related tools
+
+| If you want to... | Look at |
+|---|---|
+| gate prompt changes on local models with statistical evidence | **PromptGuard** |
+| evaluate against dozens of providers, with a web UI and red teaming | [promptfoo](https://github.com/promptfoo/promptfoo) |
+| write LLM metrics as pytest tests | [DeepEval](https://github.com/confident-ai/deepeval) |
+| compare models on standard benchmarks | [NeMo Evaluator](https://docs.nvidia.com/nemo/evaluator/tutorials/compare.md), [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) |
+| scan a model for known vulnerabilities | [garak](https://github.com/NVIDIA/garak) |
+| run adaptive multi-turn attacks | [PyRIT](https://github.com/microsoft/PyRIT) |
+
+Details: [docs/07-benzer-araclar.md](docs/07-benzer-araclar.md) (Turkish).
+
 ## Engineering quality
 
 This repository is also a **Software Quality** course project, so quality is a feature, not an
@@ -203,11 +254,11 @@ afterthought. Course documents are in Turkish under [`docs/`](docs/); the
 
 | Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 43 functional, 32 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 46 functional, 32 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
 | Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
 | Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
 | Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |
-| Tests | 380+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, security, performance, live Ollama | CI |
+| Tests | 430+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, security, performance, live Ollama | CI |
 | Coverage | line + branch | ≥ 85 % (currently 99 %) |
 | Mutation testing | mutmut on domain + application | ≥ 70 % (currently 93 %) |
 | Static analysis | ruff (incl. bandit rules, docstrings, complexity), mypy `--strict`, radon | 0 issues, CC ≤ 10, MI grade A |

@@ -111,6 +111,15 @@ SuiteArg = Annotated[
     Path, typer.Argument(help="Suite file to use.", dir_okay=False, show_default=True)
 ]
 
+AlphaOption = Annotated[
+    float | None,
+    typer.Option(
+        min=0.0001,
+        max=0.5,
+        help="Only fail on statistically significant regressions; 0.05 allows 5% false alarms.",
+    ),
+]
+
 
 def _progress(case: CaseResult) -> None:
     print_case_progress(out, case)
@@ -131,6 +140,7 @@ def run(
         float,
         typer.Option(min=0, max=1, help="Pass-rate drop allowed before it counts as regression."),
     ] = 0.0,
+    alpha: AlphaOption = None,
     tag: Annotated[
         list[str] | None, typer.Option("--tag", "-t", help="Only run cases with this tag.")
     ] = None,
@@ -171,7 +181,9 @@ def run(
         result = runner.run(suite, suite_name=str(suite_path), cases=cases)
 
         comparison = (
-            compare(baseline_result, result, tolerance=tolerance) if baseline_result else None
+            compare(baseline_result, result, tolerance=tolerance, alpha=alpha)
+            if baseline_result
+            else None
         )
         _write_reports(result, comparison, output=output, html=html, junit=junit, markdown=markdown)
         if isinstance(provider, CachingProvider):
@@ -262,10 +274,13 @@ def compare_command(
         float,
         typer.Option(min=0, max=1, help="Pass-rate drop allowed before it counts as regression."),
     ] = 0.0,
+    alpha: AlphaOption = None,
 ) -> None:
     """Compare two saved runs and fail on regressions (FR-31)."""
     with _user_errors():
-        comparison = compare(load_result(baseline), load_result(current), tolerance=tolerance)
+        comparison = compare(
+            load_result(baseline), load_result(current), tolerance=tolerance, alpha=alpha
+        )
     print_comparison(out, comparison)
     if comparison.has_regressions:
         raise typer.Exit(ExitCode.FAILED)

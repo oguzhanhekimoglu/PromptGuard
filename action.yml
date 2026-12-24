@@ -13,6 +13,9 @@ inputs:
   tolerance:
     description: Pass-rate drop allowed before it counts as a regression (0 to 1).
     default: "0"
+  alpha:
+    description: Only fail on statistically significant regressions, e.g. 0.05; empty to disable.
+    default: ""
   concurrency:
     description: Parallel jobs.
     default: "1"
@@ -37,6 +40,7 @@ runs:
         PG_SUITE: ${{ inputs.suite }}
         PG_BASELINE: ${{ inputs.baseline }}
         PG_TOLERANCE: ${{ inputs.tolerance }}
+        PG_ALPHA: ${{ inputs.alpha }}
         PG_CONCURRENCY: ${{ inputs.concurrency }}
         PG_OUT: ${{ inputs.output-dir }}
       run: |
@@ -44,4 +48,5 @@ runs:
               --junit "$PG_OUT/junit.xml" --markdown "$GITHUB_STEP_SUMMARY"
               --tolerance "$PG_TOLERANCE" --concurrency "$PG_CONCURRENCY")
         if [ -n "$PG_BASELINE" ]; then args+=(--baseline "$PG_BASELINE"); fi
+        if [ -n "$PG_ALPHA" ]; then args+=(--alpha "$PG_ALPHA"); fi
         uvx --from "$PG_SOURCE" promptguard run "${args[@]}" -- "$PG_SUITE"

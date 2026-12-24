@@ -11,10 +11,18 @@ from jinja2 import Environment
 
 from promptguard.application.comparator import Comparison
 from promptguard.domain.results import RunResult
-from promptguard.infrastructure.reporters.formatting import format_count, format_ms, format_rate
+from promptguard.infrastructure.reporters.formatting import (
+    format_count,
+    format_interval,
+    format_ms,
+    format_p,
+    format_rate,
+)
 
 _ENV = Environment(autoescape=True, trim_blocks=True, lstrip_blocks=True)
-_ENV.filters.update(ms=format_ms, count=format_count, rate=format_rate)
+_ENV.filters.update(
+    ms=format_ms, count=format_count, rate=format_rate, p=format_p, interval=format_interval
+)
 # The template ships inside the package, so it works from an installed wheel too.
 
 _TEMPLATE = _ENV.from_string(

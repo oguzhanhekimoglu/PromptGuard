@@ -28,14 +28,14 @@
 | FR-21 | Her kontrol not ile tersine çevrilebilmelidir (ör. not: true). | C | 1 | `test_not_inverts_result_and_reason` | ✅ |
 | FR-22 | Her kontrol sonucu; geçti/kaldı bilgisini, varsa sayısal skoru ve ins… | M | 6 | `TestReasons::test_clip_keeps_the_limit`, `TestReasons::test_failure_reasons_describe_the_first_failing_attempt` (+4) | ✅ |
 | FR-23 | Yeni kontrol türleri, bir kayıt (registry) mekanizması ile mevcut kod… | S | 4 | `test_all_built_in_types_registered`, `test_name_clash_is_rejected` (+2) | ✅ |
-| FR-24 | promptguard run <dosya> komutu tüm test durumlarını çalıştırmalıdır. | M | 12 | `TestRun::test_baseline_detects_regression`, `TestRun::test_failing_suite_exits_one` (+10) | ✅ |
+| FR-24 | promptguard run <dosya> komutu tüm test durumlarını çalıştırmalıdır. | M | 15 | `TestRun::test_baseline_detects_regression`, `TestRun::test_failing_suite_exits_one` (+13) | ✅ |
 | FR-25 | Tekrarlı çalıştırma: Her test durumu repeat: n kez çalıştırılabilmeli… | M | 7 | `TestRepeat::test_case_level_overrides_defaults`, `TestRepeat::test_pass_rate_against_threshold[000-0.0-0.0-passed]` (+5) | ✅ |
 | FR-26 | Matris çalıştırma: Aynı testler birden çok model ve/veya prompt varya… | S | 8 | `test_matrix_runs_every_case_on_every_variant`, `TestVariants::test_duplicate_variants_rejected` (+6) | ✅ |
 | FR-27 | Test durumları yapılandırılabilir eşzamanlılıkla (--concurrency, vars… | S | 1 | `test_concurrent_run_keeps_deterministic_order` | ✅ |
 | FR-28 | Bir test durumunda oluşan beklenmeyen hata, diğer test durumlarının ç… | M | 4 | `TestErrorIsolation::test_assertion_crash_is_recorded`, `TestErrorIsolation::test_partial_errors_count_as_failed_attempts` (+2) | ✅ |
 | FR-29 | Aynı istek (model + prompt + parametreler) için yanıtlar isteğe bağlı… | C | 18 | `test_cache_flag_reuses_replies`, `test_any_difference_is_a_miss[attempt]` (+16) | ✅ |
 | FR-30 | Her çalıştırmanın sonuçları, sürüm numaralı bir şemaya sahip JSON dos… | M | 4 | `TestRun::test_writes_all_reports`, `TestPersistence::test_not_a_result_file` (+2) | ✅ |
-| FR-31 | promptguard compare <baseline.json> <current.json> komutu, test durum… | M | 16 | `TestCompare::test_improvement_exits_zero`, `TestCompare::test_regression_exits_one` (+14) | ✅ |
+| FR-31 | promptguard compare <baseline.json> <current.json> komutu, test durum… | M | 20 | `TestCompare::test_alpha_fails_on_a_proven_regression`, `TestCompare::test_alpha_ignores_changes_that_may_be_chance` (+18) | ✅ |
 | FR-32 | run komutu --baseline ile verildiğinde çalıştırma sonrası otomatik ka… | S | 1 | `TestRun::test_baseline_detects_regression` | ✅ |
 | FR-33 | Terminalde renkli bir özet tablo (toplam, geçen, kalan, hata, süre) g… | M | 5 | `TestConsole::test_comparison`, `TestConsole::test_failure_reasons_are_listed` (+3) | ✅ |
 | FR-34 | Tek dosyalık, harici bağımlılığı olmayan bir HTML rapor üretilebilmel… | M | 7 | `TestRun::test_writes_all_reports`, `TestHtml::test_comparison_section` (+5) | ✅ |
@@ -48,6 +48,9 @@
 | FR-41 | PR yorumu ve GitHub iş özeti için Markdown raporu üretilebilmelidir (… | S | 5 | `test_markdown_report_is_written`, `TestMarkdown::test_comparison_lists_changes_and_warnings` (+3) | ✅ |
 | FR-42 | promptguard schema komutu, editörlerde otomatik tamamlama için suite … | S | 6 | `TestSchema::test_examples_match_the_schema[offline]`, `TestSchema::test_examples_match_the_schema[real]` (+4) | ✅ |
 | FR-43 | Araç, başka depolarda tek adımla kullanılabilen bir GitHub Action ola… | C | 0 | CI `action` job (runs action.yml on the offline demo) | ✅ (araç) |
+| FR-44 | --alpha verildiğinde yalnızca istatistiksel olarak anlamlı düşüşler r… | S | 22 | `TestCompare::test_alpha_fails_on_a_proven_regression`, `TestCompare::test_alpha_ignores_changes_that_may_be_chance` (+20) | ✅ |
+| FR-45 | Karşılaştırma, her varyantın bütün testler üzerindeki toplam değişimi… | S | 15 | `TestSignificance::test_console`, `TestSignificance::test_html` (+13) | ✅ |
+| FR-46 | Raporlar varyant geçme oranını %95 güven aralığıyla göstermelidir. | S | 8 | `TestWilson::test_higher_confidence_is_wider`, `TestWilson::test_impossible_counts[-1-3]` (+6) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
 | NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 2 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
@@ -74,11 +77,11 @@
 | NFR-24 | Statik tip denetimi (mypy --strict) | 0 hata | 0 | mypy --strict (CI `typecheck` job) | ✅ (araç) |
 | NFR-25 | Lint ve biçimlendirme (ruff) | 0 ihlal | 0 | ruff check + ruff format (CI `lint` job) | ✅ (araç) |
 | NFR-26 | Tüm genel (public) API'ler docstring içermelidir. | %100 | 0 | ruff pydocstyle rules (CI `lint` job) | ✅ (araç) |
-| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 33 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.comparator]` (+31) | ✅ |
+| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 35 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.comparator]` (+33) | ✅ |
 | NFR-28 | Windows, Linux ve macOS üzerinde çalışmalıdır. | 3 işletim sistemi | 0 | CI matrix: ubuntu / windows / macos | ✅ (araç) |
 | NFR-29 | Python 3.11, 3.12 ve 3.13 sürümlerini desteklemelidir. | 3 sürüm | 0 | CI matrix: Python 3.11 / 3.12 / 3.13 | ✅ (araç) |
 | NFR-30 | pip install / uv tool install ile tek komutta kurulabilmeli; ayrıca D… | — | 0 | CI `package` job (wheel install + Docker image) | ✅ (araç) |
 | NFR-31 | API anahtarları suite dosyasına yazılmamalı, yalnızca ortam değişkeni… | 0 ihlal | 5 | `TestApiKey::test_a_pasted_key_is_not_a_variable_name`, `TestApiKey::test_key_is_read_from_the_environment` (+3) | ✅ |
 | NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path t… | 0 ihlal | 2 | `test_files_outside_the_suite_folder_are_refused[False]`, `test_files_outside_the_suite_folder_are_refused[True]` | ✅ |
 
-**Kapsanan gereksinim:** 75 / 75
+**Kapsanan gereksinim:** 78 / 78

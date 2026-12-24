@@ -1,13 +1,17 @@
-"""Compare a run with a baseline run and classify every case (FR-31, FR-32)."""
+"""Compare a run with a baseline run and classify every case (FR-31, FR-32, FR-44, FR-45)."""
 
 from dataclasses import dataclass, field
-from typing import Literal
 
+from promptguard.application.significance import (
+    Change,
+    Pair,
+    VariantDiff,
+    case_p_values,
+    classify,
+    evidence_warnings,
+    variant_diffs,
+)
 from promptguard.domain.results import CaseResult, RunResult
-
-Change = Literal["regression", "improvement", "unchanged", "new", "removed"]
-
-_EPSILON = 1e-9
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +22,8 @@ class CaseDiff:
     change: Change
     baseline_rate: float | None
     current_rate: float | None
+    p_value: float | None = None
+    """Adjusted for multiple testing; ``None`` if not tested."""
 
     @property
     def delta(self) -> float | None:
@@ -34,6 +40,8 @@ class Comparison:
     tolerance: float
     diffs: tuple[CaseDiff, ...]
     warnings: tuple[str, ...] = field(default=())
+    alpha: float | None = None
+    variants: tuple[VariantDiff, ...] = field(default=())
 
     def of(self, change: Change) -> list[CaseDiff]:
         """All diffs of one kind."""
@@ -41,25 +49,23 @@ class Comparison:
 
     @property
     def regressions(self) -> list[CaseDiff]:
-        """Cases whose pass rate dropped by more than the tolerance."""
+        """Cases that dropped by more than the tolerance (and significantly, if tested)."""
         return self.of("regression")
 
     @property
+    def variant_regressions(self) -> list[VariantDiff]:
+        """Variants that got significantly worse as a whole."""
+        return [v for v in self.variants if v.change == "regression"]
+
+    @property
     def has_regressions(self) -> bool:
-        """True when at least one case regressed."""
-        return bool(self.regressions)
+        """True when at least one case or variant regressed."""
+        return bool(self.regressions or self.variant_regressions)
 
 
-def _classify(baseline: CaseResult, current: CaseResult, tolerance: float) -> Change:
-    drop = baseline.pass_rate - current.pass_rate
-    if drop > tolerance + _EPSILON:
-        return "regression"
-    if -drop > tolerance + _EPSILON:
-        return "improvement"
-    return "unchanged"
-
-
-def compare(baseline: RunResult, current: RunResult, *, tolerance: float = 0.0) -> Comparison:
+def compare(
+    baseline: RunResult, current: RunResult, *, tolerance: float = 0.0, alpha: float | None = None
+) -> Comparison:
     """Match cases by variant and name, and classify each one.
 
     Args:
@@ -67,28 +73,51 @@ def compare(baseline: RunResult, current: RunResult, *, tolerance: float = 0.0) 
         current: The run to check.
         tolerance: Pass-rate drop that is still acceptable, between 0 and 1. With ``repeat: 3``,
             a tolerance of 0.34 forgives one flaky attempt.
+        alpha: If given, only statistically significant changes count: when nothing really
+            changed, the chance of reporting any regression is at most ``alpha`` (FR-44).
 
     Raises:
-        ValueError: ``tolerance`` is outside ``[0, 1]``.
+        ValueError: ``tolerance`` is outside ``[0, 1]`` or ``alpha`` outside ``(0, 1)``.
     """
-    if not 0 <= tolerance <= 1:
-        raise ValueError("tolerance must be between 0 and 1")
-
+    _check_limits(tolerance, alpha)
     base = {c.key: c for c in baseline.cases}
     curr = {c.key: c for c in current.cases}
-    diffs: list[CaseDiff] = []
-    for key, case in curr.items():
-        old = base.get(key)
-        if old is None:
-            diffs.append(CaseDiff(key, "new", None, case.pass_rate))
-        else:
-            diffs.append(
-                CaseDiff(key, _classify(old, case, tolerance), old.pass_rate, case.pass_rate)
-            )
+    pairs: list[Pair] = [(base[key], case) for key, case in curr.items() if key in base]
+    p_values = case_p_values(pairs) if alpha is not None else {}
+    diffs = [
+        _diff(base.get(c.key), c, tolerance, p_values.get(c.key), alpha) for c in curr.values()
+    ]
     diffs += [CaseDiff(k, "removed", c.pass_rate, None) for k, c in base.items() if k not in curr]
+    warnings = _warnings(baseline, current)
+    if alpha is None:
+        return Comparison(tolerance, tuple(diffs), tuple(warnings))
     return Comparison(
-        tolerance=tolerance, diffs=tuple(diffs), warnings=tuple(_warnings(baseline, current))
+        tolerance=tolerance,
+        diffs=tuple(diffs),
+        warnings=(*warnings, *evidence_warnings(pairs, alpha)),
+        alpha=alpha,
+        variants=variant_diffs(pairs, alpha),
     )
+
+
+def _check_limits(tolerance: float, alpha: float | None) -> None:
+    if not 0 <= tolerance <= 1:
+        raise ValueError("tolerance must be between 0 and 1")
+    if alpha is not None and not 0 < alpha < 1:
+        raise ValueError("alpha must be between 0 and 1")
+
+
+def _diff(
+    old: CaseResult | None,
+    case: CaseResult,
+    tolerance: float,
+    p_value: float | None,
+    alpha: float | None,
+) -> CaseDiff:
+    if old is None:
+        return CaseDiff(case.key, "new", None, case.pass_rate)
+    change = classify(case.pass_rate - old.pass_rate, tolerance, p_value, alpha)
+    return CaseDiff(case.key, change, old.pass_rate, case.pass_rate, p_value)
 
 
 def _warnings(baseline: RunResult, current: RunResult) -> list[str]:

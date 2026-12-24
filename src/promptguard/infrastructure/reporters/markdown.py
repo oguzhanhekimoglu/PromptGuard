@@ -11,7 +11,13 @@ from pathlib import Path
 
 from promptguard.application.comparator import Comparison
 from promptguard.domain.results import RunResult
-from promptguard.infrastructure.reporters.formatting import format_count, format_ms, format_rate
+from promptguard.infrastructure.reporters.formatting import (
+    format_count,
+    format_interval,
+    format_ms,
+    format_p,
+    format_rate,
+)
 
 _MARKDOWN_SPECIAL = re.compile(r"[\\`*_\[\]|~@#!]")
 
@@ -52,11 +58,12 @@ def to_markdown(result: RunResult, comparison: Comparison | None = None) -> str:
 
 def _variant_section(result: RunResult) -> list[str]:
     return _table(
-        ["Variant", "Passed", "p50 latency", "p95 latency", "Tokens in", "Tokens out"],
+        ["Variant", "Passed", "95% CI", "p50 latency", "p95 latency", "Tokens in", "Tokens out"],
         [
             [
                 _inline(s.variant),
                 f"{s.passed} / {s.total}",
+                format_interval(s.interval),
                 format_ms(s.p50_latency_ms),
                 format_ms(s.p95_latency_ms),
                 format_count(s.prompt_tokens),
@@ -69,21 +76,37 @@ def _variant_section(result: RunResult) -> list[str]:
 
 def _comparison_section(comparison: Comparison) -> list[str]:
     lines = [
-        f"### Baseline comparison: {len(comparison.regressions)} regression(s)",
+        f"### Baseline comparison: {len(comparison.regressions)} regression(s)"
+        + ("" if comparison.alpha is None else f" at significance level {comparison.alpha:g}"),
         "",
         *(f"> Warning: {_inline(w)}\n" for w in comparison.warnings),
     ]
+    if comparison.variants:
+        lines += _table(
+            ["Overall", "Variant", "Baseline", "Current", "p"],
+            [
+                [
+                    v.change,
+                    _inline(v.variant),
+                    format_rate(v.baseline_rate),
+                    format_rate(v.current_rate),
+                    format_p(v.p_value),
+                ]
+                for v in comparison.variants
+            ],
+        )
     changed = [d for d in comparison.diffs if d.change != "unchanged"]
     if not changed:
         return [*lines, "No changes against the baseline.", ""]
     return lines + _table(
-        ["Change", "Case", "Baseline", "Current"],
+        ["Change", "Case", "Baseline", "Current", "p"],
         [
             [
                 d.change,
                 _inline(d.key),
                 format_rate(d.baseline_rate),
                 format_rate(d.current_rate),
+                format_p(d.p_value),
             ]
             for d in changed
         ],

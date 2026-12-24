@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SRS-001 |
-| Sürüm | 1.1 |
+| Sürüm | 1.2 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Ders | Yazılım Kalitesi |
@@ -15,6 +15,7 @@
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
 | 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
+| 1.2 | 24.12.2026 | FR-44..FR-46 (istatistiksel regresyon kararı) eklendi | Oğuzhan Hekimoğlu |
 | 1.1 | 24.12.2026 | FR-39..FR-43, NFR-31 ve NFR-32 eklendi; FR-09 ve FR-29 gerçekleştirildi | Oğuzhan Hekimoğlu |
 | 1.0 | 18.12.2026 | NFR-08 otomatik doğrulanabilir hale getirildi, çıkış kodları 4 ve 130 eklendi | Oğuzhan Hekimoğlu |
 
@@ -207,6 +208,9 @@ flowchart LR
 | FR-35 | CI araçlarının okuyabileceği **JUnit XML** raporu üretilebilmelidir (`--junit`). | M |
 | FR-40 | Raporlar varyant başına p50 / p95 gecikmeyi ve girdi / çıktı token toplamlarını göstermelidir. | S |
 | FR-41 | PR yorumu ve GitHub iş özeti için **Markdown** raporu üretilebilmelidir (`--markdown`). | S |
+| FR-44 | `--alpha` verildiğinde yalnızca istatistiksel olarak anlamlı düşüşler regresyon sayılmalı; hiçbir şey değişmediğinde yanlış alarm olasılığı en fazla `alpha` olmalı, anlamlı olmayan değişiklikler **belirsiz** olarak listelenmelidir. | S |
+| FR-45 | Karşılaştırma, her varyantın bütün testler üzerindeki toplam değişimini de test etmeli; sıcaklık 0 ile alınan tekrarları bağımsız kanıt saymamalıdır. | S |
+| FR-46 | Raporlar varyant geçme oranını %95 güven aralığıyla göstermelidir. | S |
 
 ### 3.7 Komut Satırı Arayüzü
 

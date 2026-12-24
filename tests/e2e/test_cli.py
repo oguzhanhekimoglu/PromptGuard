@@ -294,6 +294,36 @@ class TestCompare:
 
         assert result.exit_code == ExitCode.OK
 
+    @pytest.mark.req("FR-44")
+    def test_alpha_ignores_changes_that_may_be_chance(self, suite: Path, tmp_path: Path) -> None:
+        good, bad = self._runs(suite, tmp_path)
+
+        result = runner.invoke(app, ["compare", str(good), str(bad), "--alpha", "0.05"])
+
+        assert result.exit_code == ExitCode.OK
+        assert "INCONCLUSIVE" in result.stdout
+        assert "significance level 0.05" in result.stdout
+        assert "too low to prove" in result.stdout
+
+    @pytest.mark.req("FR-44")
+    def test_alpha_fails_on_a_proven_regression(self, suite: Path, tmp_path: Path) -> None:
+        text = FAKE_SUITE.replace("{ model: fake }", "{ model: fake, repeat: 12 }")
+        steady = _write(tmp_path / "steady.yaml", text)
+        good, bad = self._runs(steady, tmp_path)
+
+        result = runner.invoke(app, ["compare", str(good), str(bad), "--alpha", "0.05"])
+
+        assert result.exit_code == ExitCode.FAILED
+        assert "REGRESSION" in result.stdout
+
+    @pytest.mark.parametrize("alpha", ["0", "0.9"])
+    def test_alpha_out_of_range(self, suite: Path, tmp_path: Path, alpha: str) -> None:
+        good, bad = self._runs(suite, tmp_path)
+
+        result = runner.invoke(app, ["compare", str(good), str(bad), "--alpha", alpha])
+
+        assert result.exit_code == ExitCode.USAGE
+
     def test_tolerance_out_of_range(self, suite: Path, tmp_path: Path) -> None:
         good, bad = self._runs(suite, tmp_path)
 

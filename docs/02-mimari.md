@@ -74,6 +74,7 @@ src/promptguard/
 ├── errors.py              # alan hataları ve çıkış kodu eşlemesi
 ├── domain/
 │   ├── models.py          # Pydantic modelleri: Suite, TestCase, AssertionSpec, RunResult
+│   ├── statistics.py      # kesin testler, Holm düzeltmesi, Wilson aralığı
 │   ├── ports.py           # LLMProvider, Embedder Protocol tanımları
 │   ├── templating.py      # Jinja2 StrictUndefined ile şablon çözme
 │   └── assertions/
@@ -85,7 +86,8 @@ src/promptguard/
 │       └── judge.py       # LLM-as-judge
 ├── application/
 │   ├── runner.py          # SuiteRunner: varyant × test × tekrar, eşzamanlılık
-│   └── comparator.py      # baseline karşılaştırma, regresyon tespiti
+│   ├── comparator.py      # baseline karşılaştırma, regresyon tespiti
+│   └── significance.py    # hangi değişiklikler şansla açıklanamaz?
 └── infrastructure/
     ├── loader.py          # YAML safe_load + şema doğrulama + hata yolu
     ├── providers/
@@ -148,6 +150,7 @@ sequenceDiagram
 | ADR-09 | Önbellek, sağlayıcıyı saran bir **decorator** | Runner ve sağlayıcılar önbelleği bilmez; anahtar deneme numarasını da içerdiği için `repeat` bağımsız örneklemeyi korur | Runner içinde önbellek |
 | ADR-10 | Ortak `JsonHttpClient` (kalıtım yerine kompozisyon) | Yeniden deneme mantığı tek yerde (DRY), her sağlayıcı yalnızca kendi protokolünü bilir | Ortak temel sınıf |
 | ADR-11 | API anahtarı yalnızca ortam değişkeninden, suite'te sadece değişkenin adı | Anahtarın depoya sızmasını tasarımla engeller (NFR-31) | YAML içinde anahtar |
+| ADR-12 | Regresyon kararı için kesin testler (Fisher, işaret değiştirme) ve Holm düzeltmesi, yalnız standart kütüphaneyle | Küçük örneklemde doğru, deterministik (NFR-02), ağır bağımlılık yok; ayrıntı: [06-istatistik.md](06-istatistik.md) | SciPy, normal yaklaşım, bootstrap |
 
 ## 6. Uygulanan Tasarım Prensipleri
 

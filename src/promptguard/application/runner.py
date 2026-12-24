@@ -1,10 +1,11 @@
 """Executes a suite: variants x test cases x repeats (FR-24..FR-28, NFR-11, NFR-13)."""
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
 from promptguard import __version__
 from promptguard.domain.assertions import EvalContext, Services
@@ -15,6 +16,12 @@ from promptguard.errors import TemplateRenderError
 
 ProgressCallback = Callable[[CaseResult], None]
 Clock = Callable[[], float]
+
+
+def _options_for(options: Mapping[str, Any], attempt: int) -> Mapping[str, Any]:
+    """Shift a fixed ``seed`` per attempt: reproducible, but not the same sample every time."""
+    seed = options.get("seed")
+    return {**options, "seed": seed + attempt} if isinstance(seed, int) else options
 
 
 def _describe(exc: BaseException) -> str:
@@ -131,13 +138,16 @@ class SuiteRunner:
             tags=tuple(case.tags),
             pass_threshold=threshold,
             attempts=attempts,
+            deterministic={**suite.defaults.options, **variant.options}.get("temperature") == 0,
         )
 
     def _attempt(
         self, index: int, request: GenerationRequest, case: Case, services: Services
     ) -> AttemptResult:
         try:
-            completion = self.provider.generate(replace(request, attempt=index))
+            completion = self.provider.generate(
+                replace(request, attempt=index, options=_options_for(request.options, index))
+            )
         except Exception as exc:  # any provider failure is recorded, not raised (FR-28)
             return AttemptResult(index=index, error=_describe(exc))
 
