@@ -24,7 +24,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - HTTP 429 responses are now retried like 5xx errors.
 - The HTML report shows median and p95 latency instead of the mean.
-- CI runs macOS on one Python version, because hosted macOS runners queued for hours.
+- CI runs macOS in its own workflow on one Python version, because hosted runners queued for hours.
+- Third-party GitHub Actions are pinned to commit SHAs.
 
 ## [0.1.0] - 2026-12-18
 

@@ -26,6 +26,7 @@ as **untrusted input**:
 | Reading files outside the project | `file:` prompts are confined to the suite's folder, symlinks included | NFR-32 |
 | Markup or @mention injection in Markdown reports | HTML escaping, output only inside `<pre>`; covered by tests | NFR-15 |
 | Template injection | Suite variables are passed as data, never compiled as templates | — |
+| Compromised GitHub Actions | Third-party actions are pinned to commit SHAs, workflow tokens are read-only by default | — |
 | Vulnerable dependencies | `pip-audit` in CI, Dependabot updates | NFR-17 |
 | Insecure code patterns | `bandit`, ruff `S` rules and CodeQL in CI | NFR-18 |
 | Leaked secrets | `gitleaks` in pre-commit and CI, GitHub secret scanning | — |

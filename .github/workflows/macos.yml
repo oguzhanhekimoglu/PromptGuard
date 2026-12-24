@@ -1,0 +1,30 @@
+name: macOS
+
+# Separate from CI because hosted macOS runners are scarce: a long queue must not block or cancel
+# the other checks.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (macos-latest, py3.13)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run pytest
+        env:
+          COLUMNS: "60"

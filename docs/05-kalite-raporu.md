@@ -147,7 +147,7 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 |---|---|
 | Sürüm kontrolü ve iz bırakan geçmiş | Conventional Commits ile anlamlı commit geçmişi |
 | Commit öncesi kontrol | pre-commit: ruff, mypy, gitleaks, biçim kontrolleri |
-| Sürekli entegrasyon | lint, tip, güvenlik, gizli bilgi, karmaşıklık, izlenebilirlik, Action, paket/Docker işleri ve 7 platform kombinasyonunda test; ayrıca CodeQL ve haftalık mutasyon testi. macOS barındırılan makineleri saatlerce kuyrukta kaldığı için tek işe indirildi |
+| Sürekli entegrasyon | lint, tip, güvenlik, gizli bilgi, karmaşıklık, izlenebilirlik, Action, paket/Docker işleri ve 7 platform kombinasyonunda test; ayrıca CodeQL ve haftalık mutasyon testi. macOS barındırılan makineleri saatlerce kuyrukta kaldığı için ayrı bir iş akışında tek Python sürümüyle çalışır |
 | Değişiklik yönetimi | Issue şablonları (önem derecesi, kabul kriteri), PR kontrol listesi, CHANGELOG |
 | Bağımlılık yönetimi | `uv.lock` ile tekrarlanabilir kurulum, Dependabot |
 
