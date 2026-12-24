@@ -14,11 +14,11 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 87 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 88 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **563** | — |
+| Otomatik test sayısı | — | **572** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,7** (birleşik) | ✅ |
 | Mutasyon skoru (domain + application) | ≥ %70 | **%95,0** (1.826 / 1.923 mutant öldürüldü; CI ölçümü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,1) | ✅ |
@@ -48,9 +48,9 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
-| Fonksiyonel (FR) | 54 | 53 | 1 | — | — |
+| Fonksiyonel (FR) | 55 | 54 | 1 | — | — |
 | Fonksiyonel olmayan (NFR) | 33 | 19 | 14 | — | — |
-| **Toplam** | **87** | **72** | **15** | **0** | **0** |
+| **Toplam** | **88** | **73** | **15** | **0** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -58,13 +58,13 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 
 | Seviye | Test sayısı | Ne doğrular |
 |---|---|---|
-| Birim | 369 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
+| Birim | 377 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
 | Özellik tabanlı (Hypothesis) | 9 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 55 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
 | Uçtan uca (CLI) | 67 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
 | Mimari | 46 | Katman bağımlılık kuralları (her modül için) |
-| Tarayıcı | 6 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
+| Tarayıcı | 7 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
 | Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
 
@@ -77,7 +77,7 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 | Ortalama çevrimsel karmaşıklık | radon cc | **A (3,1)** |
 | En karmaşık fonksiyon | radon cc | 10 (sınırda; `SuiteRunner.run`, `cli.run`) |
 | Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `cli.py` 28,8 |
-| Statik tip denetimi | mypy --strict | 89 dosya, 0 hata |
+| Statik tip denetimi | mypy --strict | 90 dosya, 0 hata |
 | Lint (17 kural grubu, docstring dahil) | ruff | 0 ihlal |
 | Katman ihlali | mimari testler | 0 |
 | Mutasyon skoru | mutmut | %95,0 |
