@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|
 | FR-01 | Sistem, sağlayıcı ayarlarını, prompt şablonlarını, varsayılanları ve … | M | 4 | `TestValidSuite::test_effective_variant_defaults_to_default_model`, `TestValidSuite::test_load_from_file` (+2) | ✅ |
 | FR-02 | Sistem, suite dosyasını çalıştırmadan önce bir şemaya göre doğrulamal… | M | 20 | `TestValidate::test_invalid_suite_exit_code_and_message`, `TestJsonSchema::test_invalid_schema_is_rejected_at_load_time` (+18) | ✅ |
-| FR-03 | promptguard validate <dosya> komutu, LLM çağırmadan yalnızca doğrulam… | M | 9 | `TestValidate::test_invalid_suite_exit_code_and_message`, `TestValidate::test_missing_file` (+7) | ✅ |
+| FR-03 | promptguard validate <dosya> komutu, LLM çağırmadan yalnızca doğrulam… | M | 10 | `TestValidate::test_invalid_suite_exit_code_and_message`, `TestValidate::test_missing_file` (+8) | ✅ |
 | FR-04 | Suite içindeki varsayılan değerler (defaults), test durumu düzeyinde … | S | 2 | `TestRepeat::test_case_level_overrides_defaults`, `TestValidSuite::test_effective_variant_defaults_to_default_model` | ✅ |
 | FR-05 | Test durumları etiketlenebilmeli (tags) ve --tag / --filter ile alt k… | S | 5 | `TestRun::test_tag_and_filter`, `TestSelection::test_by_name_case_insensitive` (+3) | ✅ |
 | FR-06 | Prompt'lar değişken içeren şablonlar olarak tanımlanabilmeli; test du… | M | 3 | `TestBasicRun::test_request_contains_rendered_prompt_model_and_options`, `test_renders_variables` (+1) | ✅ |
@@ -46,7 +46,7 @@
 | FR-39 | Sistem, OpenAI sohbet protokolünü konuşan sunucuları (LM Studio, vLLM… | S | 21 | `TestApiKey::test_a_pasted_key_is_not_a_variable_name`, `TestApiKey::test_key_is_read_from_the_environment` (+19) | ✅ |
 | FR-40 | Raporlar varyant başına p50 / p95 gecikmeyi ve girdi / çıktı token to… | S | 13 | `test_run_records_every_attempt`, `test_token_totals_are_reported_everywhere` (+11) | ✅ |
 | FR-41 | PR yorumu ve GitHub iş özeti için Markdown raporu üretilebilmelidir (… | S | 5 | `test_markdown_report_is_written`, `TestMarkdown::test_comparison_lists_changes_and_warnings` (+3) | ✅ |
-| FR-42 | promptguard schema komutu, editörlerde otomatik tamamlama için suite … | S | 10 | `TestSchema::test_examples_match_the_schema[offline-demo-promptguard]`, `TestSchema::test_examples_match_the_schema[prompt-regression-after]` (+8) | ✅ |
+| FR-42 | promptguard schema komutu, editörlerde otomatik tamamlama için suite … | S | 11 | `TestSchema::test_examples_match_the_schema[offline-demo-promptguard]`, `TestSchema::test_examples_match_the_schema[prompt-regression-after]` (+9) | ✅ |
 | FR-43 | Araç, başka depolarda tek adımla kullanılabilen bir GitHub Action ola… | C | 0 | CI `action` job (runs action.yml on the offline demo) | ✅ (araç) |
 | FR-44 | --alpha verildiğinde yalnızca istatistiksel olarak anlamlı düşüşler r… | S | 22 | `TestCompare::test_alpha_fails_on_a_proven_regression`, `TestCompare::test_alpha_ignores_changes_that_may_be_chance` (+20) | ✅ |
 | FR-45 | Karşılaştırma, her varyantın bütün testler üzerindeki toplam değişimi… | S | 15 | `TestSignificance::test_console`, `TestSignificance::test_html` (+13) | ✅ |

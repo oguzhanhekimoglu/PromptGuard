@@ -27,9 +27,9 @@ def _asset(name: str) -> str:
 
 _SCRIPT = _asset("panel.js")
 _STYLE = _asset("panel.css")
-_TEMPLATE = Environment(autoescape=True, trim_blocks=True, lstrip_blocks=True).from_string(
-    _asset("panel.html.j2")
-)
+_TEMPLATE = Environment(
+    autoescape=True, trim_blocks=True, lstrip_blocks=True, keep_trailing_newline=True
+).from_string(_asset("panel.html.j2"))
 # Characters that could end the <script> element or a JavaScript line, as JSON escapes.
 _ESCAPES = {ord(c): f"\\u{ord(c):04x}" for c in "<>&\u2028\u2029"}
 

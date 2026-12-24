@@ -1,0 +1,223 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
+# Confirmation run. followup.yaml used wording that was written after reading the answers to the same
+# questions. These 24 questions are new, no wording was changed after seeing an answer to them, and
+# the English instructions get the same explicit form, so language and wording can be separated.
+# This file was committed before its first run, together with the plan: four paired tests over the
+# questions, each averaged over all seven models and Holm-corrected: TR vs EN, TR explicit vs EN
+# explicit (language), TR vs TR explicit, EN vs EN explicit (wording).
+#
+#   promptguard run examples/turkish-benchmark/confirm.yaml -o confirm.json
+
+version: 1
+description: Language of the instructions x explicit answer format, on new questions
+
+defaults:
+  options: { temperature: 0.7, seed: 9001, num_predict: 80 }
+  repeat: 5
+  pass_threshold: 0.6
+
+variants:
+  - { model: "llama3.2:1b", label: "llama3.2:1b / TR" }
+  - { model: "llama3.2:1b", label: "llama3.2:1b / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "llama3.2:1b", label: "llama3.2:1b / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "llama3.2:1b", label: "llama3.2:1b / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "llama3.2", label: "llama3.2 / TR" }
+  - { model: "llama3.2", label: "llama3.2 / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "llama3.2", label: "llama3.2 / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "llama3.2", label: "llama3.2 / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / TR" }
+  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "llama3.1:8b", label: "llama3.1:8b / TR" }
+  - { model: "llama3.1:8b", label: "llama3.1:8b / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "llama3.1:8b", label: "llama3.1:8b / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "llama3.1:8b", label: "llama3.1:8b / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / TR" }
+  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "gemma3:12b", label: "gemma3:12b / TR" }
+  - { model: "gemma3:12b", label: "gemma3:12b / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "gemma3:12b", label: "gemma3:12b / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "gemma3:12b", label: "gemma3:12b / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "qwen2.5:14b", label: "qwen2.5:14b / TR" }
+  - { model: "qwen2.5:14b", label: "qwen2.5:14b / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "qwen2.5:14b", label: "qwen2.5:14b / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "qwen2.5:14b", label: "qwen2.5:14b / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+
+prompts:
+  classify:
+    system: |
+      Müşteri talebini sınıflandır. Yalnızca şu kelimelerden birini yaz:
+      fatura - ödeme, fatura, iade parası
+      teknik - hata, çökme, yavaşlık
+      hesap - giriş, şifre, üyelik, kişisel bilgiler
+      genel - diğer her şey
+    user: "{{ ticket }}"
+  classify_explicit:
+    system: |
+      Müşteri talebini dört kategoriden birine ayır.
+      Ödeme, fatura ya da iade parası ile ilgiliyse cevabın: fatura
+      Hata, çökme ya da yavaşlık ile ilgiliyse cevabın: teknik
+      Giriş, şifre, üyelik ya da kişisel bilgiler ile ilgiliyse cevabın: hesap
+      Bunların hiçbiri değilse cevabın: genel
+      Cevabın tek kelime olsun: fatura, teknik, hesap ya da genel. Başka hiçbir şey yazma.
+    user: "{{ ticket }}"
+  classify_en:
+    system: |
+      Classify the customer request, which is in Turkish. Reply with exactly one of these words:
+      fatura - payments, invoices, refunds
+      teknik - errors, crashes, slowness
+      hesap - login, password, membership, personal data
+      genel - everything else
+    user: "{{ ticket }}"
+  classify_en_explicit:
+    system: |
+      Sort the customer request, which is in Turkish, into one of four categories.
+      If it is about payments, invoices or refunds, your answer is: fatura
+      If it is about errors, crashes or slowness, your answer is: teknik
+      If it is about login, password, membership or personal data, your answer is: hesap
+      If it is none of these, your answer is: genel
+      Answer with a single word: fatura, teknik, hesap or genel. Write nothing else.
+    user: "{{ ticket }}"
+  sentiment:
+    system: "Yorumu yazan müşteri memnun mu? Yalnızca olumlu ya da olumsuz yaz."
+    user: "{{ review }}"
+  sentiment_explicit:
+    system: |
+      Yorumu yazan müşteri üründen ya da hizmetten memnunsa cevabın: olumlu
+      Memnun değilse cevabın: olumsuz
+      Cevabın tek kelime olsun: olumlu ya da olumsuz. Başka hiçbir şey yazma.
+    user: "{{ review }}"
+  sentiment_en:
+    system: "Is the customer who wrote this Turkish review satisfied? Reply with only olumlu (yes) or olumsuz (no)."
+    user: "{{ review }}"
+  sentiment_en_explicit:
+    system: |
+      If the customer who wrote this Turkish review is satisfied, your answer is: olumlu
+      If the customer is not satisfied, your answer is: olumsuz
+      Answer with a single word: olumlu or olumsuz. Write nothing else.
+    user: "{{ review }}"
+
+tests:
+  - name: "sınıf: iptal iadesi"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İptal ettiğim siparişin parası kartıma geri yatmadı." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: fazla tutar"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Etikette 300 TL yazıyordu, benden 340 TL alınmış." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: e-fatura"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Geçen ayki faturamın PDF'ini gönderebilir misiniz?" }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: taksit iadesi"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İptal ettiğim siparişin taksitleri hâlâ kartıma yansıyor." }
+    assert: [{ type: regex, pattern: '^\W*fatura\W*$', ignore_case: true }]
+  - name: "sınıf: donma"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Arama yapınca ekran donuyor, telefonu yeniden başlatmam gerekiyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: yavaş"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Son güncellemeden beri site çok yavaş açılıyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: resim yok"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Ürün fotoğrafları yüklenmiyor, boş kutu görünüyor." }
+    assert: [{ type: regex, pattern: '^\W*teknik\W*$', ignore_case: true }]
+  - name: "sınıf: e-posta değişikliği"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Kayıtlı e-posta adresimi nasıl değiştirebilirim?" }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: kilitlenme"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Çok kez yanlış şifre girdim, üyeliğim kilitlendi." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: telefon güncelleme"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Profilimdeki telefon numarası eski, güncellemek istiyorum." }
+    assert: [{ type: regex, pattern: '^\W*hesap\W*$', ignore_case: true }]
+  - name: "sınıf: adres sorusu"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "İzmir'deki mağazanız hangi semtte?" }
+    assert: [{ type: regex, pattern: '^\W*genel\W*$', ignore_case: true }]
+  - name: "sınıf: iş birliği"
+    prompt: classify
+    tags: [classify]
+    vars: { ticket: "Blogumda markanızı tanıtmak istiyorum, kiminle görüşmeliyim?" }
+    assert: [{ type: regex, pattern: '^\W*genel\W*$', ignore_case: true }]
+  - name: "duygu: beklediğimden iyi"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Beklediğimden çok daha kaliteli çıktı." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: teşekkür"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Sorunumu beş dakikada çözdüler, teşekkürler." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: pişman değilim"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Bu kadar para verdiğime hiç pişman değilim." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: eksiksiz"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Paket eksiksiz ve zamanında geldi." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: kusur yok"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Arasam da kusur bulamadım." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: annem bayıldı"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Anneme hediye aldım, bayıldı." }
+    assert: [{ type: regex, pattern: '^\W*olumlu\W*$', ignore_case: true }]
+  - name: "duygu: iki hafta"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "İki hafta bekledim, kutu ezik geldi." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: çöp"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Paramı çöpe atmışım." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: ironi destek"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Destek ekibi süper, sadece dört gündür cevap vermiyorlar." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: bir daha"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Bir daha buradan alışveriş yapmam." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: fotoğraf farkı"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Fotoğraftakiyle gelen ürünün alakası yok." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
+  - name: "duygu: idare etmez"
+    prompt: sentiment
+    tags: [sentiment]
+    vars: { review: "Ucuz ama işimi görmedi." }
+    assert: [{ type: regex, pattern: '^\W*olumsuz\W*$', ignore_case: true }]
