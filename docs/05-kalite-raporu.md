@@ -6,7 +6,7 @@
 | Sürüm | 1.3 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 24.12.2026 |
-| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı, hakem kalibrasyonu ve sonuç paneli (FR-44..FR-52) |
+| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı, hakem kalibrasyonu ve sonuç paneli (FR-44..FR-54) |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
 | Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
 
@@ -14,15 +14,15 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 85 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 87 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **532** | — |
+| Otomatik test sayısı | — | **562** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,7** (birleşik) | ✅ |
-| Mutasyon skoru (domain + application) | ≥ %70 | **%94,6** (1.663 / 1.758 mutant öldürüldü; CI ölçümü) | ✅ |
+| Mutasyon skoru (domain + application) | ≥ %70 | **%95,0** (1.826 / 1.923 mutant öldürüldü; CI ölçümü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,1) | ✅ |
-| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (29,5)** | ✅ |
+| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (28,8)** | ✅ |
 | mypy `--strict` / ruff ihlali | 0 / 0 | **0 / 0** | ✅ |
 | bandit orta/yüksek bulgu / zafiyetli bağımlılık | 0 / 0 | **0 / 0** | ✅ |
 | Test durumu başına araç ek yükü | < 20 ms | **0,34 ms** | ✅ |
@@ -34,9 +34,9 @@ Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün m
 
 | Ölçü | Değer |
 |---|---|
-| Kaynak kod (src/) | ~4.250 satır Python, 301 fonksiyon/sınıf/metot; panel için ayrıca HTML, CSS ve JavaScript |
-| Test kodu (tests/) | ~4.850 satır — test kodu üretim kodundan fazladır |
-| Modüller | 43 Python dosyası |
+| Kaynak kod (src/) | ~4.500 satır Python, 319 fonksiyon/sınıf/metot; panel için ayrıca HTML, CSS ve JavaScript |
+| Test kodu (tests/) | ~5.100 satır — test kodu üretim kodundan fazladır |
+| Modüller | 45 Python dosyası |
 | Kontrol (assertion) türleri | 13 |
 | CLI komutları | 9 (`run`, `validate`, `compare`, `panel`, `rank`, `init`, `schema`, `label`, `calibrate`) |
 
@@ -48,9 +48,9 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
-| Fonksiyonel (FR) | 52 | 51 | 1 | — | — |
+| Fonksiyonel (FR) | 54 | 53 | 1 | — | — |
 | Fonksiyonel olmayan (NFR) | 33 | 19 | 14 | — | — |
-| **Toplam** | **85** | **70** | **15** | **0** | **0** |
+| **Toplam** | **87** | **72** | **15** | **0** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -58,12 +58,12 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 
 | Seviye | Test sayısı | Ne doğrular |
 |---|---|---|
-| Birim | 347 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
-| Özellik tabanlı (Hypothesis) | 6 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
+| Birim | 369 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
+| Özellik tabanlı (Hypothesis) | 9 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 55 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
-| Uçtan uca (CLI) | 64 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
+| Uçtan uca (CLI) | 67 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
-| Mimari | 44 | Katman bağımlılık kuralları (her modül için) |
+| Mimari | 46 | Katman bağımlılık kuralları (her modül için) |
 | Tarayıcı | 5 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
 | Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
@@ -76,11 +76,11 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 |---|---|---|
 | Ortalama çevrimsel karmaşıklık | radon cc | **A (3,1)** |
 | En karmaşık fonksiyon | radon cc | 10 (sınırda; `SuiteRunner.run`, `cli.run`) |
-| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `cli.py` 29,5 |
-| Statik tip denetimi | mypy --strict | 86 dosya, 0 hata |
+| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `cli.py` 28,8 |
+| Statik tip denetimi | mypy --strict | 89 dosya, 0 hata |
 | Lint (17 kural grubu, docstring dahil) | ruff | 0 ihlal |
 | Katman ihlali | mimari testler | 0 |
-| Mutasyon skoru | mutmut | %94,6 |
+| Mutasyon skoru | mutmut | %95,0 |
 
 **Geliştirme sırasında kalite araçlarının yakaladıkları** (araçların gerçek değer ürettiğinin kanıtı):
 
@@ -93,7 +93,7 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 
 7. **Rakip incelemesi ve istatistik çalışması**, sabit `seed` kullanıldığında bütün tekrarların aynı örneği ürettiğini ortaya çıkardı; tekrarlar artık farklı ve tekrarlanabilir seed'lerle gönderiliyor.
 
-**İyileştirme alanı:** 1.758 mutanttan 95'i hayatta kaldı, 3'ü zaman aşımına uğradı (zaman aşımı öldürülmüş sayılır).
+**İyileştirme alanı:** 1.923 mutanttan 97'si hayatta kaldı, 3'ü zaman aşımına uğradı (zaman aşımı öldürülmüş sayılır).
 
 ## 5. Güvenilirlik
 
@@ -147,7 +147,7 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 
 İkinci deneyde kısaltılan bir prompt'un ortalamayı yükselttiği halde bir testi %95'ten %5'e düşürdüğü istatistiksel olarak gösterildi (p < 0,001). Yöntem, 2.000 denemelik simülasyonda değişmeyen prompt için %1,4 yanlış alarm verdi: [06-istatistik.md](06-istatistik.md).
 
-Üçüncü deneyde 7 yerel model 40 Türkçe soruda karşılaştırıldı (2.800 cevap). Araç, ilk sıralardaki modeller arasındaki farkın kanıtlanamadığını gösterdi. Planı önceden kaydedilen bir doğrulama (3.360 cevap), en büyük kazancın beklenen cevabı açıkça yazmaktan geldiğini gösterdi ve ilk yorumu düzeltti: [09-turkce-deney.md](09-turkce-deney.md).
+Üçüncü deneyde 7 yerel model 40 Türkçe soruda karşılaştırıldı (2.800 cevap). Araç, ilk sıralardaki modeller arasındaki farkın kanıtlanamadığını gösterdi. Planı önceden kaydedilen bir doğrulama (3.360 cevap), en büyük kazancın beklenen cevabı açıkça yazmaktan geldiğini gösterdi ve ilk yorumu düzeltti: [09-turkce-deney.md](09-turkce-deney.md). Özensiz yazılmış mesajlarla yapılan ölçüm (4.800 cevap) ortalamada yaklaşık 4 puanlık düşüş gösterdi; tek tek modellerin düşüşü kanıtlanamadı.
 
 ## 9. Süreç Kalitesi
 

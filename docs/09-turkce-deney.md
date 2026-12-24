@@ -11,6 +11,7 @@ Tarih: 24.12.2026. İki soru soruldu:
 - **3B ve daha küçük modeller bu görevler için yetersiz kaldı** (40 soruda en fazla %34).
 - **En çok kazandıran şey, beklenen cevabı açıkça yazmak oldu.** 24 yeni soruda yedi modelin ortalaması Türkçe talimatla %46'dan %74'e, İngilizce talimatla %72'den %82'ye çıktı.
 - **İngilizce talimat yine de önde.** İki dil de aynı açıklıkta yazıldığında fark 26 puandan 9 puana indi, ama kaybolmadı (p = 0,012). Farkın çoğu `llama` modellerinden geliyor; `qwen` ve `gemma` modellerinde fark en fazla 7 puan.
+- **Özensiz yazılmış mesajlar başarıyı biraz düşürüyor.** Türkçe karaktersiz veya yazım hatalı mesajlarda altı modelin ortalaması yaklaşık 4 puan geriledi. `qwen2.5:14b` hiç etkilenmedi.
 
 Pratik sonuç: önce beklenen cevabı açıkça yazın. Bir `llama` modeli kullanıyorsanız talimatı İngilizce yazmayı da deneyin.
 
@@ -21,11 +22,11 @@ Pratik sonuç: önce beklenen cevabı açıkça yazın. Bir `llama` modeli kulla
 | Test | 40 soru, 5 görev, her biri 8 soru: talep sınıflandırma, duygu (ironi ve olumsuzlama dahil), tutar ve tarih çıkarma, belgeye bağlı cevap (yarısının cevabı metinde yok), dil bilgisi |
 | Model | 7 yerel model, Ollama'daki varsayılan nicemleme ile |
 | Talimat | Türkçe ve İngilizce; soru metni her zaman Türkçe |
-| Tekrar | Her soru 5 kez, sıcaklık 0,7: toplam 2.800 cevap (4. ve 5. bölümlerdeki ek ölçümler hariç) |
+| Tekrar | Her soru 5 kez, sıcaklık 0,7: toplam 2.800 cevap (4, 5 ve 6. bölümlerdeki ek ölçümler hariç) |
 | Puanlama | Sabit doğru cevap (regex ve JSON Schema). Hakem model **kullanılmadı** |
 | Donanım | RTX 4070 Laptop, 8 GB |
 
-Dosyalar: [test takımı](../examples/turkish-benchmark/promptguard.yaml), [bütün cevaplar](kanitlar/turkce-deney.json), [ek ölçümün cevapları](kanitlar/turkce-deney-ek.json), [doğrulamanın cevapları](kanitlar/turkce-deney-dogrulama.json).
+Dosyalar: [test takımı](../examples/turkish-benchmark/promptguard.yaml), [bütün cevaplar](kanitlar/turkce-deney.json), [ek ölçümün cevapları](kanitlar/turkce-deney-ek.json), [doğrulamanın cevapları](kanitlar/turkce-deney-dogrulama.json), [dayanıklılık cevapları](kanitlar/turkce-deney-dayaniklilik.json).
 
 ```console
 promptguard run examples/turkish-benchmark/promptguard.yaml -o result.json
@@ -132,7 +133,29 @@ Bu ölçümün iki zayıf noktası vardı: yeni talimat, cevaplar görüldükten
 
 Doğrulama ilk izlenimi hem destekledi hem düzeltti. Açık yazmanın kazancı yeni sorularda da görüldü. Ancak 4. bölümdeki tabloya bakıp "açık yazınca dil farkı kalmıyor" demek yanlış olurdu: İngilizce talimat da açık yazılınca yeniden öne geçti.
 
-## 6. Sınırlar
+## 6. Müşteri özensiz yazarsa
+
+Gerçek müşteriler "şifremi" yerine "sifremi" yazar. `vary` özelliği 40 etiket sorusunun her birini üç şekilde yeniden yazdı ve altı modele sordu (4.800 cevap, açık İngilizce talimat). `llama3.2:1b` düşük puanı nedeniyle dışarıda bırakıldı. Takım: [`robustness.yaml`](../examples/turkish-benchmark/robustness.yaml).
+
+|Model|Orijinal|Türkçe karaktersiz|Yazım hatalı|Noktalamasız|
+|---|---|---|---|---|
+|llama3.2|72%|62%|62%|67%|
+|qwen3-vl:4b-instruct|96%|88%|93%|95%|
+|llama3.1:8b|88%|84%|82%|84%|
+|qwen3-vl:8b-instruct|100%|98%|96%|100%|
+|gemma3:12b|97%|100%|94%|93%|
+|qwen2.5:14b|100%|100%|100%|100%|
+|**Ortalama**|**92%**|**88%**|**88%**|**90%**|
+
+**Hiçbir modelin düşüşü tek başına kanıtlanamadı** (18 satırda en küçük p = 0,107). Ortalamaya bakan ek bir testte Türkçe karaktersiz (p = 0,011) ve yazım hatalı (p = 0,004) mesajlardaki düşüş anlamlı, noktalamasızdaki değil (p = 0,078). Bu ek test sonuçlar görüldükten sonra yapıldı; kanıt değil, işaret sayılmalıdır.
+
+Ortalama küçük görünse de bazı sorular tamamen bozuldu. `qwen3-vl:4b-instruct` şu mesajları orijinalinde 5'te 5 bildi, bu hâllerinde 5 denemenin 5'inde "olumlu" saydı:
+
+- `Parami cope atmisim.`
+- `Ucuz ama isimi gormedi.`
+- `Harika, ucuncu kez yanlis urun geldi. Tebrik ederim!`
+
+## 7. Sınırlar
 
 - 40 soru azdır. %5-10'luk farkları kanıtlamaya yetmez; tablodaki yakın sıralar değişebilir.
 - Dil ve yazılış sonuçları yalnızca sınıflandırma ve duygu görevleri için doğrulandı. Her dil ve yazılış için tek bir talimat denendi; başka bir cümleyle fark değişebilir.

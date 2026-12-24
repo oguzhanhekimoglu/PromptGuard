@@ -155,6 +155,10 @@ instructions and from 72% to 82% with English ones. With equally explicit wordin
 9 points (p = 0.012), mostly because of the Llama models. Data, method and limits:
 [docs/09-turkce-deney.md](docs/09-turkce-deney.md) (Turkish).
 
+Customers also type "sifremi" for "şifremi". One line, `vary: { ticket: [ascii, typos] }`, tests that
+too. `qwen3-vl:4b-instruct` read "Paramı çöpe atmışım" (*I threw my money away*) as a complaint in 5 of 5
+answers, but called "Parami cope atmisim" a happy customer in 5 of 5.
+
 ## In CI
 
 ```yaml
@@ -192,13 +196,13 @@ afterthought. Course documents are in Turkish under [`docs/`](docs/); the
 
 | Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 52 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 54 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
 | Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
 | Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
 | Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |
-| Tests | 520+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, real browser, security, performance, live Ollama | CI |
+| Tests | 550+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, real browser, security, performance, live Ollama | CI |
 | Coverage | line + branch | ≥ 85 % (currently 99 %) |
-| Mutation testing | mutmut on domain + application | ≥ 70 % (currently 94 %) |
+| Mutation testing | mutmut on domain + application | ≥ 70 % (currently 95 %) |
 | Static analysis | ruff (incl. bandit rules, docstrings, complexity), mypy `--strict`, radon | 0 issues, CC ≤ 10, MI grade A |
 | Security | CodeQL, bandit, pip-audit, gitleaks, Dependabot, sandboxed templates, autoescaped HTML, prompt-injection-hardened judge — see [SECURITY.md](SECURITY.md) | CI |
 | Portability | Linux and Windows on Python 3.11–3.13, macOS on 3.13, wheel install test, non-root Docker image | CI matrix |
