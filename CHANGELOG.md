@@ -33,7 +33,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `promptguard plan` shows how large a drop a suite can prove with 5, 10, 20 or 40 repeats, and what that
   costs, before any model is called.
 - `run --failed-in RESULT` runs only the cases that did not pass last time.
-- `examples/prompt-injection` (a starter set of 16 attacks) and `examples/tool-calls`.
+- `examples/prompt-injection` (a starter set of 16 attacks) and `examples/tool-calls`. Measured on four local
+  models: a hardened prompt cut leaks to about a third, but stopped them on none.
+- `docs/how-it-works.md`: the statistics and design in English.
 - Reports show the tokens spent by the judge model, apart from those of the tested models.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.

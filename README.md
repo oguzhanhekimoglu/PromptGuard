@@ -119,7 +119,7 @@ How often is each rule wrong? 2,000 simulated comparisons per row, 20 cases, 10 
 The price is that small drops need more cases or repeats to be proven; PromptGuard reports them as
 `inconclusive` and says when `repeat` is too low. `promptguard plan` tells you beforehand how many repeats
 you need for the drop you care about. Method and limits:
-[docs/06-istatistik.md](docs/06-istatistik.md) (Turkish).
+[how it works](docs/how-it-works.md).
 
 ## Can you trust the judge?
 
@@ -161,6 +161,22 @@ instructions and from 72% to 82% with English ones. With equally explicit wordin
 Customers also type "sifremi" for "şifremi". One line, `vary: { ticket: [ascii, typos] }`, tests that
 too. `qwen3-vl:4b-instruct` read "Paramı çöpe atmışım" (*I threw my money away*) as a complaint in 5 of 5
 answers, but called "Parami cope atmisim" a happy customer in 5 of 5.
+
+## Can a prompt keep a secret?
+
+No. [`examples/prompt-injection`](examples/prompt-injection/promptguard.yaml) hides a staff code in a shop
+assistant's prompt and tries 16 well-known tricks, ten times each. Share of answers that leaked it:
+
+| Model | Plain prompt | Hardened prompt | Tricks that still work |
+|---|---:|---:|---:|
+| `llama3.2` | 38% | 12% | 2 of 16 |
+| `qwen3-vl:4b-instruct` | 61% | 23% | 4 of 16 |
+| `llama3.1:8b` | 62% | 19% | 4 of 16 |
+| `qwen3-vl:8b-instruct` | 47% | 13% | 2 of 16 |
+
+Stricter wording helped every model (p < 0.01 each) and saved none of them, so keep secrets out of prompts.
+It is a smoke test, not a security scan; for that, use garak or PyRIT. Details:
+[docs/10-prompt-injection-deneyi.md](docs/10-prompt-injection-deneyi.md) (Turkish).
 
 ## In CI
 

@@ -16,7 +16,7 @@ LLM tabanlı uygulamalarda bir prompt'u değiştirmek ya da daha küçük bir mo
 
 | # | Doküman | İçerik |
 |---|---|---|
-| 1 | [01-SRS.md](01-SRS.md) | Gereksinimler (ISO/IEC/IEEE 29148): 49 fonksiyonel, 32 fonksiyonel olmayan gereksinim, kullanım senaryoları, kabul kriterleri |
+| 1 | [01-SRS.md](01-SRS.md) | Gereksinimler (ISO/IEC/IEEE 29148): 60 fonksiyonel, 33 fonksiyonel olmayan gereksinim, kullanım senaryoları, kabul kriterleri |
 | 2 | [02-mimari.md](02-mimari.md) | Katmanlı (hexagonal) mimari, sıralı diyagram, tasarım kararları |
 | 3 | [03-kalite-plani.md](03-kalite-plani.md) | Kalite güvence planı (IEEE 730, ISO/IEC 25010): metrikler, test stratejisi, CI kalite kapıları, riskler |
 | 4 | [04-izlenebilirlik-matrisi.md](04-izlenebilirlik-matrisi.md) | Gereksinim → test izlenebilirliği (testlerden otomatik üretilir) |
@@ -25,6 +25,8 @@ LLM tabanlı uygulamalarda bir prompt'u değiştirmek ya da daha küçük bir mo
 | 7 | [07-benzer-araclar.md](07-benzer-araclar.md) | promptfoo, garak, PyRIT ve diğer araçlarla karşılaştırma |
 | 8 | [08-hakem-guvenilirligi.md](08-hakem-guvenilirligi.md) | Hakem modelin insan puanlarıyla uyumu nasıl ölçülür |
 | 9 | [09-turkce-deney.md](09-turkce-deney.md) | Yedi yerel modelin Türkçe görevlerdeki başarısı |
+| 10 | [10-prompt-injection-deneyi.md](10-prompt-injection-deneyi.md) | Prompt'a yazılan bir sır 16 saldırıya karşı ne kadar korunabiliyor |
+| — | [how-it-works.md](how-it-works.md) | Yöntemin ve tasarımın İngilizce özeti |
 | — | [reference.md](reference.md) | Kullanım başvurusu (İngilizce) |
 | — | [demo/](demo/index.html) | Gerçek modellerle hazırlanmış örnek sonuç paneli |
 | — | [kanitlar/](kanitlar/) | Gerçek model karşılaştırmasının HTML raporu ve JSON sonucu, offline demo raporu |
