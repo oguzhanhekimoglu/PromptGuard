@@ -4,6 +4,7 @@ Concrete adapters (Ollama, the fake provider) live in ``promptguard.infrastructu
 injected at runtime, which keeps the domain testable without a real LLM (constraint K-5).
 """
 
+import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -20,6 +21,21 @@ class Message:
 
 
 @dataclass(frozen=True, slots=True)
+class ToolCall:
+    """A model's request to run one of the tools it was offered."""
+
+    name: str
+    arguments: Mapping[str, Any] | None
+    """None if the model wrote something that is not a JSON object."""
+
+    def __str__(self) -> str:
+        if self.arguments is None:
+            return f"{self.name}(invalid arguments)"
+        given = (f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in self.arguments.items())
+        return f"{self.name}({', '.join(given)})"
+
+
+@dataclass(frozen=True, slots=True)
 class GenerationRequest:
     """Everything a provider needs to produce one completion.
 
@@ -32,6 +48,8 @@ class GenerationRequest:
     options: Mapping[str, Any] = field(default_factory=dict)
     attempt: int = 0
     cacheable: bool = True
+    tools: tuple[Mapping[str, Any], ...] = ()
+    """Functions the model may ask for: ``name``, ``description`` and ``parameters``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +61,7 @@ class Completion:
     latency_ms: float
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    tool_calls: tuple[ToolCall, ...] = ()
 
     @property
     def total_tokens(self) -> int | None:

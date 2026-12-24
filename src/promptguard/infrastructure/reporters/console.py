@@ -11,6 +11,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from promptguard.application.comparator import CaseDiff, Comparison
+from promptguard.application.planning import POWER, PlanRow
 from promptguard.application.ranking import Ranking
 from promptguard.application.robustness import Robustness, robustness
 from promptguard.application.significance import VariantDiff
@@ -205,3 +206,22 @@ def print_ranking(console: Console, ranking: Ranking) -> None:
         f"[dim]p: paired permutation test, adjusted for all {len(ranking.p_values)} pair(s); "
         f"{ranking.alpha:g} or less counts as a real difference.[/]"
     )
+
+
+def print_plan(console: Console, rows: Sequence[PlanRow], *, current: int) -> None:
+    """Print what each number of repeats can prove; ``current`` is the suite's own setting."""
+    table = Table(title=f"Smallest drop proven {POWER:.0%} of the time", title_justify="left")
+    for heading in ("Repeat", "Requests", "In one case", "In all cases alike"):
+        table.add_column(heading, justify="right")
+    for row in rows:
+        table.add_row(
+            f"{row.repeat} (now)" if row.repeat == current else str(row.repeat),
+            format_count(row.calls),
+            _points(row.case_drop),
+            _points(row.variant_drop),
+        )
+    console.print(table)
+
+
+def _points(drop: float | None) -> str:
+    return "not even a total loss" if drop is None else f"{drop * 100:.0f} points"

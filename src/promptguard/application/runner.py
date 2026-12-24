@@ -1,17 +1,25 @@
 """Executes a suite: variants x test cases x repeats (FR-24..FR-28, NFR-11, NFR-13)."""
 
+import json
 import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from itertools import zip_longest
 from typing import Any
 
 from promptguard import __version__
 from promptguard.domain.assertions import EvalContext, Services
 from promptguard.domain.models import Case, Suite, Variant
-from promptguard.domain.ports import Embedder, GenerationRequest, LLMProvider
-from promptguard.domain.results import AssertionResult, AttemptResult, CaseResult, RunResult
+from promptguard.domain.ports import Completion, Embedder, GenerationRequest, LLMProvider, Message
+from promptguard.domain.results import (
+    AssertionResult,
+    AttemptResult,
+    CaseResult,
+    RunResult,
+    sum_known,
+)
 from promptguard.errors import TemplateRenderError
 
 ProgressCallback = Callable[[CaseResult], None]
@@ -22,6 +30,46 @@ def _options_for(options: Mapping[str, Any], attempt: int) -> Mapping[str, Any]:
     """Shift a fixed ``seed`` per attempt: reproducible, but not the same sample every time."""
     seed = options.get("seed")
     return {**options, "seed": seed + attempt} if isinstance(seed, int) else options
+
+
+def _describe_prompt(messages: Sequence[Message], tools: Sequence[Mapping[str, Any]]) -> str:
+    """What the model is sent, as text for people to read and compare."""
+    parts = []
+    for message, following in zip_longest(messages, messages[1:]):
+        parts.append(f"[{message.role}]\n{message.content.strip()}")
+        if message.role == "user" and following is not None and following.role == "user":
+            parts.append("[assistant]\n(answered by the tested model)")
+    if tools:
+        parts.append("[tools]\n" + "\n".join(json.dumps(t, ensure_ascii=False) for t in tools))
+    return "\n\n".join(parts)
+
+
+@dataclass(frozen=True, slots=True)
+class _Exchange:
+    """The model's part in one attempt."""
+
+    replies: tuple[Completion, ...]
+
+    @property
+    def final(self) -> Completion:
+        """The reply that is checked."""
+        return self.replies[-1]
+
+    def result(
+        self, index: int, assertions: Sequence[AssertionResult], error: str | None = None
+    ) -> AttemptResult:
+        """Record the attempt; the whole conversation counts towards the tokens."""
+        return AttemptResult(
+            index=index,
+            output=self.final.text,
+            latency_ms=self.final.latency_ms,
+            prompt_tokens=sum_known([r.prompt_tokens for r in self.replies]),
+            completion_tokens=sum_known([r.completion_tokens for r in self.replies]),
+            assertions=tuple(assertions),
+            error=error,
+            tool_calls=self.final.tool_calls,
+            earlier_replies=tuple(r.text for r in self.replies[:-1]),
+        )
 
 
 def _describe(exc: BaseException) -> str:
@@ -124,16 +172,18 @@ class SuiteRunner:
             else suite.defaults.pass_threshold
         )
         try:
-            messages = suite.prompts[prompt_name].render(case.vars)
+            messages = case.conversation(suite.prompts[prompt_name])
         except TemplateRenderError as exc:
             attempts: tuple[AttemptResult, ...] = (AttemptResult(index=0, error=exc.message),)
             rendered = None
         else:
-            rendered = "\n\n".join(f"[{m.role}]\n{m.content.strip()}" for m in messages)
+            tools = tuple(t.model_dump() for t in suite.prompts[prompt_name].tools)
+            rendered = _describe_prompt(messages, tools)
             request = GenerationRequest(
                 model=variant.model,
                 messages=messages,
                 options={**suite.defaults.options, **variant.options},
+                tools=tools,
             )
             attempts = tuple(
                 self._attempt(index, request, case, services) for index in range(repeat)
@@ -157,32 +207,29 @@ class SuiteRunner:
         self, index: int, request: GenerationRequest, case: Case, services: Services
     ) -> AttemptResult:
         try:
-            completion = self.provider.generate(
+            exchange = self._converse(
                 replace(request, attempt=index, options=_options_for(request.options, index))
             )
         except Exception as exc:  # any provider failure is recorded, not raised (FR-28)
             return AttemptResult(index=index, error=_describe(exc))
 
-        context = EvalContext(completion=completion, variables=case.vars, services=services)
+        context = EvalContext(completion=exchange.final, variables=case.vars, services=services)
         results: list[AssertionResult] = []
         for assertion in case.assertions:
             try:
                 results.append(assertion.evaluate(context))
             except Exception as exc:  # e.g. the judge model is down
-                return AttemptResult(
-                    index=index,
-                    output=completion.text,
-                    latency_ms=completion.latency_ms,
-                    prompt_tokens=completion.prompt_tokens,
-                    completion_tokens=completion.completion_tokens,
-                    assertions=tuple(results),
-                    error=f"assertion `{assertion.kind}` failed to run: {_describe(exc)}",
-                )
-        return AttemptResult(
-            index=index,
-            output=completion.text,
-            latency_ms=completion.latency_ms,
-            prompt_tokens=completion.prompt_tokens,
-            completion_tokens=completion.completion_tokens,
-            assertions=tuple(results),
-        )
+                error = f"assertion `{assertion.kind}` failed to run: {_describe(exc)}"
+                return exchange.result(index, results, error)
+        return exchange.result(index, results)
+
+    def _converse(self, request: GenerationRequest) -> _Exchange:
+        """Send the conversation; the model answers wherever the test gives no reply (FR-57)."""
+        sent: list[Message] = []
+        replies: list[Completion] = []
+        for message, following in zip_longest(request.messages, request.messages[1:]):
+            sent.append(message)
+            if message.role == "user" and (following is None or following.role == "user"):
+                replies.append(self.provider.generate(replace(request, messages=tuple(sent))))
+                sent.append(Message("assistant", replies[-1].text))
+        return _Exchange(tuple(replies))

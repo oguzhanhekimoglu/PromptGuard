@@ -1,6 +1,45 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "CallsTool": {
+      "additionalProperties": false,
+      "description": "The model asked for tool ``name`` with at least these ``arguments``.\n\nWithout a name any tool counts, so ``{type: calls_tool, not: true}`` means \"answered without\nusing a tool\".",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "calls_tool",
+          "default": "calls_tool",
+          "title": "Type",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "description": "Arguments that must have exactly these values.",
+          "title": "Arguments",
+          "type": "object"
+        }
+      },
+      "title": "CallsTool",
+      "type": "object"
+    },
     "Case": {
       "additionalProperties": false,
       "description": "One test case: a prompt, its variables and the expectations on the output.",
@@ -20,10 +59,32 @@
           "title": "Vars",
           "type": "object"
         },
+        "data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV or JSONL file next to the suite: one test per row, columns become `vars`.",
+          "title": "Data"
+        },
+        "history": {
+          "description": "The conversation before the prompt's `user` message.",
+          "items": {
+            "$ref": "#/$defs/Turn"
+          },
+          "title": "History",
+          "type": "array"
+        },
         "assert": {
           "items": {
             "discriminator": {
               "mapping": {
+                "calls_tool": "#/$defs/CallsTool",
                 "contains": "#/$defs/Contains",
                 "equals": "#/$defs/Equals",
                 "icontains": "#/$defs/IContains",
@@ -79,6 +140,9 @@
               },
               {
                 "$ref": "#/$defs/MaxLength"
+              },
+              {
+                "$ref": "#/$defs/CallsTool"
               }
             ]
           },
@@ -592,6 +656,13 @@
             }
           ],
           "title": "User"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/Tool"
+          },
+          "title": "Tools",
+          "type": "array"
         }
       },
       "required": [
@@ -759,6 +830,62 @@
         "value"
       ],
       "title": "StartsWith",
+      "type": "object"
+    },
+    "Tool": {
+      "additionalProperties": false,
+      "description": "A function offered to the model; PromptGuard checks the call but never runs it (FR-58).",
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "description": "JSON Schema of the arguments.",
+          "title": "Parameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Tool",
+      "type": "object"
+    },
+    "Turn": {
+      "additionalProperties": false,
+      "description": "An earlier exchange of the conversation (FR-57).",
+      "properties": {
+        "user": {
+          "minLength": 1,
+          "title": "User",
+          "type": "string"
+        },
+        "assistant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The reply. Leave it out to let the tested model answer.",
+          "title": "Assistant"
+        }
+      },
+      "required": [
+        "user"
+      ],
+      "title": "Turn",
       "type": "object"
     },
     "Variant": {

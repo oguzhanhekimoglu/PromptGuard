@@ -7,6 +7,7 @@ from typing import Self
 from promptguard.domain.ports import Completion, GenerationRequest
 from promptguard.errors import ProviderError, ProviderUnavailableError
 from promptguard.infrastructure.providers.http import JsonHttpClient, Sleeper
+from promptguard.infrastructure.providers.tools import offered_tools, read_tool_calls
 
 
 def normalise_model_name(name: str) -> str:
@@ -70,22 +71,25 @@ class OllamaProvider:
             "messages": [{"role": m.role, "content": m.content} for m in request.messages],
             "stream": False,
             "options": dict(request.options),
+            **offered_tools(request),
         }
         started = time.perf_counter()
         data = self._http.request("POST", "/api/chat", json=payload)
         latency_ms = (time.perf_counter() - started) * 1000
         try:
-            text = data["message"]["content"]
-        except (KeyError, TypeError) as exc:
+            message = data["message"]
+            text = message["content"] if not message.get("tool_calls") else message.get("content")
+        except (KeyError, TypeError, AttributeError) as exc:
             raise ProviderError(
                 f"Unexpected response from Ollama /api/chat: {data!r:.200}"
             ) from exc
         return Completion(
-            text=str(text),
+            text=str(text or ""),
             model=request.model,
             latency_ms=latency_ms,
             prompt_tokens=data.get("prompt_eval_count"),
             completion_tokens=data.get("eval_count"),
+            tool_calls=read_tool_calls(message),
         )
 
     def embed(self, texts: Sequence[str], *, model: str) -> list[list[float]]:

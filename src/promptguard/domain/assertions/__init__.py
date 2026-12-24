@@ -4,7 +4,7 @@ To add a new type, create a subclass of :class:`Assertion` with a ``type`` liter
 with :func:`register` and import its module here (FR-23).
 """
 
-from promptguard.domain.assertions import judge, performance, semantic, structured, text
+from promptguard.domain.assertions import judge, performance, semantic, structured, text, tools
 from promptguard.domain.assertions.base import (
     Assertion,
     EvalContext,
@@ -26,4 +26,5 @@ __all__ = [
     "semantic",
     "structured",
     "text",
+    "tools",
 ]

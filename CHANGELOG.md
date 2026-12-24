@@ -24,6 +24,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 - **Robustness testing:** `vary: { ticket: [ascii, typos, no_punctuation] }` also runs every test the way
   hurried users type. Reports and the panel compare the rewritten inputs with the originals, and the copies of a
   question count as one piece of evidence in `--alpha` and `rank`.
+- **Tests from a table:** `data: tickets.csv` (or `.jsonl`) turns every row into a test. Columns become
+  variables and can be used in the test's name, tags and expected values.
+- **Conversations:** `history` puts earlier turns before the question. Turns without a reply are answered
+  by the tested model itself.
+- **Tool calls:** prompts can offer `tools`, and `calls_tool` checks which one the model asked for and with
+  which arguments, or that it asked for none. Tools are never run.
+- `promptguard plan` shows how large a drop a suite can prove with 5, 10, 20 or 40 repeats, and what that
+  costs, before any model is called.
+- `run --failed-in RESULT` runs only the cases that did not pass last time.
+- `examples/prompt-injection` (a starter set of 16 attacks) and `examples/tool-calls`.
 - Reports show the tokens spent by the judge model, apart from those of the tested models.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.

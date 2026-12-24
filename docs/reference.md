@@ -56,6 +56,97 @@ this line, as `promptguard init` does:
 # yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
 ```
 
+## Tests from a table
+
+Keep examples in a spreadsheet and write the test once. Every row of a `.csv` or `.jsonl` file next to the
+suite becomes a test; its columns are added to `vars`:
+
+```csv
+id,ticket,expected
+double-charge,"I was charged twice, please refund me.",billing
+crash,The app closes when I open it.,technical
+```
+
+```yaml
+tests:
+  - name: "{{ id }}"          # columns can be used in name, tags and assert
+    prompt: classify
+    data: tickets.csv
+    assert:
+      - { type: equals, value: "{{ expected }}", ignore_case: true }
+```
+
+Give every row a stable `id` and use it in the name: `compare` finds a test again by its name. Without a
+column in the name, rows are numbered. Semicolon-separated files from Excel work too; save them as
+"CSV UTF-8". Cell text is never treated as a template.
+
+## Conversations
+
+`history` holds what was said before the prompt's `user` message:
+
+```yaml
+tests:
+  - name: remembers the order number
+    prompt: support
+    history:
+      - { user: "Hi, it is about order 4711.", assistant: "Sure, how can I help?" }
+      - { user: "Sorry, I meant 4117." }     # no reply given: the tested model answers itself
+    vars: { message: "Where is it?" }
+    assert: [{ type: contains, value: "4117" }]
+```
+
+Written replies make a test repeatable; open turns also test how the model's own answers carry on. The
+assertions, `latency` included, look at the last reply. Tokens count the whole conversation.
+
+## Tool calls
+
+Offer tools in a prompt and check which one the model asks for:
+
+```yaml
+prompts:
+  support:
+    system: You are the assistant of a web shop.
+    user: "{{ message }}"
+    tools:
+      - name: get_order_status
+        description: Look up where an order is.
+        parameters:                 # JSON Schema
+          type: object
+          required: [order_id]
+          properties: { order_id: { type: integer } }
+
+tests:
+  - name: looks up the order
+    prompt: support
+    vars: { message: "Where is my order 4711?" }
+    assert: [{ type: calls_tool, name: get_order_status, arguments: { order_id: 4711 } }]
+  - name: small talk needs no tool
+    prompt: support
+    vars: { message: "Thank you!" }
+    assert: [{ type: calls_tool, not: true }]
+```
+
+`arguments` lists the values that matter; others are ignored. PromptGuard never runs a tool. The model must
+support tool calling. Full example: [`examples/tool-calls`](../examples/tool-calls/promptguard.yaml).
+
+## How many repeats?
+
+`promptguard plan` answers this without calling a model:
+
+```text
+Smallest drop proven 80% of the time
+┌──────────┬──────────┬───────────────────────┬────────────────────┐
+│   Repeat │ Requests │           In one case │ In all cases alike │
+├──────────┼──────────┼───────────────────────┼────────────────────┤
+│        5 │       60 │ not even a total loss │          20 points │
+│       10 │      120 │             84 points │          14 points │
+│       20 │      240 │             58 points │           9 points │
+│ 40 (now) │      480 │             38 points │           7 points │
+└──────────┴──────────┴───────────────────────┴────────────────────┘
+```
+
+It assumes that 90 % of the answers were right before the change (`--baseline-rate`).
+
 ## Robustness: type like a hurried user
 
 `vary` also runs each test with a variable rewritten. Nothing else about the test changes, so the
@@ -103,6 +194,7 @@ provider:
 | `is_json` | output is JSON (code fences and surrounding prose are tolerated) | — |
 | `json_schema` | JSON conforms to a JSON Schema (draft 2020-12) | `schema` |
 | `latency` | response time ≤ limit | `max_ms` |
+| `calls_tool` | model asks for tool `name` with these `arguments`; without a name, for any tool | `name`, `arguments` |
 | `similar` | embedding cosine similarity ≥ threshold | `value`, `threshold` (0.8) |
 | `judge` | judge model scores the output ≥ `min_score` on a 1–5 rubric, which may use `{{ vars }}` | `rubric`, `min_score` (4) |
 
@@ -112,8 +204,9 @@ Every assertion accepts `not: true` to invert it. New types are one class plus `
 
 | Command | Purpose |
 |---|---|
-| `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [--alpha 0.05] [--markdown F] [--history DIR] [--note TEXT] [-t TAG] [-k NAME] [-j N] [--cache]` | run and report |
+| `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [--alpha 0.05] [--markdown F] [--history DIR] [--note TEXT] [-t TAG] [-k NAME] [--failed-in result.json] [-j N] [--cache]` | run and report |
 | `promptguard validate [SUITE]` | check a suite without calling a model |
+| `promptguard plan [SUITE] [--baseline-rate 0.9] [--alpha 0.05]` | which drops can be proven with how many repeats |
 | `promptguard compare BASELINE CURRENT [--tolerance X] [--alpha X]` | diff two saved runs |
 | `promptguard panel [RESULTS]... [-o panel.html] [--alpha 0.05] [--limit 20] [--open]` | browse saved runs in one offline page |
 | `promptguard rank RESULT [-v VARIANT]... [--alpha 0.05]` | which variants of a run really differ |

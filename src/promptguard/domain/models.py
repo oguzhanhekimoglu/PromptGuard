@@ -1,15 +1,14 @@
 """Suite model: the validated, typed form of a ``promptguard.yaml`` file (FR-01, FR-02, FR-04)."""
 
 from collections import Counter
-from collections.abc import Mapping
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Self, Union
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+from pydantic import Field, PrivateAttr, field_validator, model_validator
 
 from promptguard.domain.assertions import Assertion, registered_types
+from promptguard.domain.assertions.tools import CallsTool
 from promptguard.domain.ports import Message
-from promptguard.domain.templating import render as render_template
-from promptguard.domain.templating import required_variables
+from promptguard.domain.prompts import PromptTemplate, Strict, Turn
 from promptguard.domain.variations import Variation, vary
 
 if TYPE_CHECKING:
@@ -26,11 +25,7 @@ VaryConfig = dict[str, list[Variation]]
 ModelOptions = dict[str, float | int | str | bool]
 
 
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
-
-
-class ProviderConfig(_Strict):
+class ProviderConfig(Strict):
     """Where and how to reach the LLM provider."""
 
     type: Literal["ollama", "openai", "fake"] = "ollama"
@@ -57,45 +52,7 @@ class ProviderConfig(_Strict):
         return self
 
 
-def _allow_file_reference(schema: dict[str, Any]) -> None:
-    """Document the ``{file: path}`` form, which the loader resolves before validation (FR-09)."""
-    text = {k: schema.pop(k) for k in ("type", "minLength", "anyOf") if k in schema}
-    options = text.pop("anyOf", [text])
-    reference = {
-        "type": "object",
-        "properties": {"file": {"type": "string", "minLength": 1}},
-        "required": ["file"],
-        "additionalProperties": False,
-    }
-    schema["anyOf"] = [*options, reference]
-
-
-class PromptTemplate(_Strict):
-    """A named prompt with optional system message (FR-06, FR-08)."""
-
-    system: str | None = Field(default=None, json_schema_extra=_allow_file_reference)
-    user: str = Field(min_length=1, json_schema_extra=_allow_file_reference)
-
-    def variables(self) -> set[str]:
-        """Names of all template variables used by this prompt."""
-        found = required_variables(self.user)
-        if self.system:
-            found |= required_variables(self.system)
-        return found
-
-    def render(self, variables: Mapping[str, Any]) -> tuple[Message, ...]:
-        """Render the prompt into chat messages.
-
-        Raises:
-            TemplateRenderError: A variable is undefined or the template is invalid.
-        """
-        user = Message("user", render_template(self.user, variables))
-        if self.system:
-            return (Message("system", render_template(self.system, variables)), user)
-        return (user,)
-
-
-class Defaults(_Strict):
+class Defaults(Strict):
     """Values applied to every test case unless overridden."""
 
     model: str | None = None
@@ -108,19 +65,19 @@ class Defaults(_Strict):
     )
 
 
-class JudgeConfig(_Strict):
+class JudgeConfig(Strict):
     """Model used by ``judge`` assertions."""
 
     model: str = Field(min_length=1)
 
 
-class EmbeddingConfig(_Strict):
+class EmbeddingConfig(Strict):
     """Model used by ``similar`` assertions."""
 
     model: str = Field(default="bge-m3", min_length=1)
 
 
-class Variant(_Strict):
+class Variant(Strict):
     """One column of the model x prompt matrix (FR-26)."""
 
     model: str = Field(min_length=1)
@@ -143,12 +100,19 @@ class Variant(_Strict):
         return self.prompts.get(prompt, prompt)
 
 
-class Case(_Strict):
+class Case(Strict):
     """One test case: a prompt, its variables and the expectations on the output."""
 
     name: str = Field(min_length=1)
     prompt: str = Field(min_length=1)
     vars: dict[str, Any] = Field(default_factory=dict)
+    data: str | None = Field(
+        default=None,
+        description="CSV or JSONL file next to the suite: one test per row, columns become `vars`.",
+    )
+    history: list[Turn] = Field(
+        default_factory=list, description="The conversation before the prompt's `user` message."
+    )
     assertions: list[AnyAssertion] = Field(alias="assert", min_length=1)
     tags: list[str] = Field(default_factory=list)
     repeat: int | None = Field(default=None, ge=1, le=100)
@@ -157,6 +121,23 @@ class Case(_Strict):
         default=None, description="Replaces `defaults.vary` for this test; `{}` turns it off."
     )
     _varied_from: tuple[str, Variation] | None = PrivateAttr(default=None)
+
+    @field_validator("data")
+    @classmethod
+    def _data_is_read_by_the_loader(cls, data: str | None) -> str | None:
+        if data is not None:
+            raise ValueError("a table can only be used in a suite file")
+        return data
+
+    def conversation(self, prompt: PromptTemplate) -> tuple[Message, ...]:
+        """All messages in order; two user messages in a row leave the reply to the model.
+
+        Raises:
+            TemplateRenderError: A variable is undefined or a template is invalid.
+        """
+        *system, question = prompt.render(self.vars)
+        turns = [message for turn in self.history for message in turn.render(self.vars)]
+        return (*system, *turns, question)
 
     @property
     def varied_from(self) -> tuple[str, Variation] | None:
@@ -187,7 +168,7 @@ class Case(_Strict):
         return copies
 
 
-class Suite(_Strict):
+class Suite(Strict):
     """A complete, validated test suite."""
 
     version: Literal[1] = 1
@@ -210,6 +191,7 @@ class Suite(_Strict):
             *self._missing_variables(),
             *self._missing_rubric_variables(),
             *self._unknown_varied_variables(),
+            *self._unknown_tools(),
         ]
         if problems:
             raise ValueError("; ".join(problems))
@@ -253,15 +235,19 @@ class Suite(_Strict):
             return ["`judge` assertions need a `judge:` section with a model"]
         return []
 
+    def _prompts_used_by(self, case: Case) -> list[str]:
+        return sorted({v.prompt_for(case.prompt) for v in self.effective_variants()})
+
     def _missing_variables(self) -> list[str]:
         problems = []
         for i, case in enumerate(self.tests):
-            prompt_names = {v.prompt_for(case.prompt) for v in self.effective_variants()}
-            for prompt_name in sorted(prompt_names):
+            turns = {name for turn in case.history for name in turn.variables()}
+            for prompt_name in self._prompts_used_by(case):
                 template = self.prompts.get(prompt_name)
                 if template is None:
                     continue  # reported by _unknown_prompts
-                missing = template.variables() - set(case.vars)
+                missing = template.variables() | turns
+                missing -= set(case.vars)
                 if missing:
                     problems.append(
                         f"tests[{i}] ({case.name!r}) is missing vars for prompt "
@@ -293,6 +279,22 @@ class Suite(_Strict):
         ]
         return problems
 
+    def _unknown_tools(self) -> list[str]:
+        problems = []
+        for i, case in enumerate(self.tests):
+            expected = {a.name for a in case.assertions if isinstance(a, CallsTool) and a.name}
+            for prompt_name in sorted(
+                {v.prompt_for(case.prompt) for v in self.effective_variants()}
+            ):
+                prompt = self.prompts.get(prompt_name)
+                offered = {t.name for t in prompt.tools} if prompt else expected
+                problems += [
+                    f"tests[{i}] ({case.name!r}) expects tool {name!r}, which prompt "
+                    f"{prompt_name!r} does not offer"
+                    for name in sorted(expected - offered)
+                ]
+        return problems
+
     def cases(self) -> list[Case]:
         """Every test, each followed by its variations (FR-53)."""
         found = []
@@ -320,10 +322,14 @@ class Suite(_Strict):
         return list(dict.fromkeys(models))
 
     def select(
-        self, *, tags: set[str] | None = None, name_contains: str | None = None
+        self,
+        *,
+        tags: set[str] | None = None,
+        name_contains: str | None = None,
+        names: set[str] | None = None,
     ) -> list[Case]:
-        """Test cases matching any of ``tags`` and containing ``name_contains`` (FR-05)."""
-        selected = self.cases()
+        """Test cases matching any of ``tags``, containing ``name_contains`` and in ``names``."""
+        selected = [c for c in self.cases() if names is None or c.name in names]
         if tags:
             selected = [c for c in selected if tags & set(c.tags)]
         if name_contains:

@@ -10,7 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Protocol
 
-from promptguard.domain.ports import Completion, Embedder, GenerationRequest, LLMProvider
+from promptguard.domain.ports import Completion, Embedder, GenerationRequest, LLMProvider, ToolCall
 
 
 class FullProvider(LLMProvider, Embedder, Protocol):
@@ -20,8 +20,8 @@ class FullProvider(LLMProvider, Embedder, Protocol):
 class CachingProvider:
     """Answers repeated requests from disk and forwards the rest to ``inner``.
 
-    The key covers everything that influences the reply: server, model, messages, options and the
-    attempt number. Because of the latter, ``repeat: 3`` still stores three independent samples.
+    The key covers everything that influences the reply: server, model, messages, tools, options and
+    the attempt number. Because of the latter, ``repeat: 3`` still stores three independent samples.
     Cached completions keep their original latency. Requests with ``cacheable=False`` (the LLM
     judge, whose prompt contains a random security token) always reach the model.
 
@@ -49,7 +49,9 @@ class CachingProvider:
         with suppress(KeyError, TypeError):  # entry from an incompatible version
             entry = self._read(path)
             if entry is not None:
-                completion = Completion(**entry["completion"])
+                stored = dict(entry["completion"])
+                calls = tuple(ToolCall(**call) for call in stored.pop("tool_calls"))
+                completion = Completion(**stored, tool_calls=calls)
                 self._count(hit=True)
                 return completion
         self._count(hit=False)

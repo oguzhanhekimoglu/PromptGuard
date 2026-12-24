@@ -74,7 +74,9 @@ src/promptguard/
 ├── labelling.py           # terminalde insan puanlaması (arayüz katmanı)
 ├── errors.py              # alan hataları ve çıkış kodu eşlemesi
 ├── domain/
-│   ├── models.py          # Pydantic modelleri: Suite, TestCase, AssertionSpec, RunResult
+│   ├── models.py          # suite dosyası: Suite, Case, Variant ve tutarlılık denetimi
+│   ├── prompts.py         # modele gönderilenler: şablon, sohbet geçmişi, araçlar
+│   ├── results.py         # çalıştırma sonucu: RunResult, CaseResult, AttemptResult
 │   ├── agreement.py       # insan-hakem uyumu: ağırlıklı kappa, bootstrap
 │   ├── calibration.py     # kalibrasyon dosyası, insan puanları, sonuç
 │   ├── statistics.py      # kesin testler, Holm düzeltmesi, Wilson aralığı
@@ -86,6 +88,7 @@ src/promptguard/
 │       ├── text.py        # equals, contains, regex, length...
 │       ├── structured.py  # is_json, json_schema
 │       ├── performance.py # latency
+│       ├── tools.py       # calls_tool (araç çağrısı)
 │       ├── semantic.py    # similar (embedding)
 │       └── judge.py       # LLM-as-judge
 ├── application/
@@ -93,15 +96,19 @@ src/promptguard/
 │   ├── calibrator.py      # hakemi puanlanmış cevaplarda çalıştırır
 │   ├── comparator.py      # baseline karşılaştırma, regresyon tespiti
 │   ├── history.py         # çalıştırmaları gruplar, her çifti karşılaştırır
+│   ├── planning.py        # kaç tekrar hangi düşüşü kanıtlar?
 │   ├── ranking.py         # bir çalıştırmadaki varyantları sıralar
 │   ├── robustness.py      # yeniden yazılmış girdileri orijinalleriyle karşılaştırır
 │   └── significance.py    # hangi değişiklikler şansla açıklanamaz?
 └── infrastructure/
     ├── loader.py          # YAML safe_load + şema doğrulama + hata yolu
+    ├── datasets.py        # CSV / JSONL satırlarından test üretir
+    ├── files.py           # suite klasörüyle sınırlı dosya okuma
     ├── providers/
     │   ├── http.py        # ortak httpx istemcisi: yeniden deneme, hata çevirisi
     │   ├── ollama.py      # Ollama REST API
     │   ├── openai_compatible.py # OpenAI protokolü (LM Studio, vLLM, bulut)
+    │   ├── tools.py       # araç çağrılarının ağ biçimi
     │   ├── caching.py     # sağlayıcıyı saran disk önbelleği
     │   └── fake.py        # deterministik test sağlayıcısı
     └── reporters/
@@ -162,6 +169,8 @@ sequenceDiagram
 | ADR-11 | API anahtarı yalnızca ortam değişkeninden, suite'te sadece değişkenin adı | Anahtarın depoya sızmasını tasarımla engeller (NFR-31) | YAML içinde anahtar |
 | ADR-12 | Regresyon kararı için kesin testler (Fisher, işaret değiştirme) ve Holm düzeltmesi, yalnız standart kütüphaneyle | Küçük örneklemde doğru, deterministik (NFR-02), ağır bağımlılık yok; ayrıntı: [06-istatistik.md](06-istatistik.md) | SciPy, normal yaklaşım, bootstrap |
 | ADR-13 | Panel, sunucu yerine **tek dosyalık statik HTML** | Açık port ve saldırı yüzeyi yok, kurulum gerektirmez; CI çıktısı olarak eklenebilir veya statik barındırılabilir. İstatistikler Python'da hesaplanır, betik yalnızca gösterir | Yerel web sunucusu, ön yüz çatısı |
+| ADR-14 | Tablolar (CSV/JSONL) yükleme sırasında sıradan testlere açılır | Runner, raporlar ve istatistik tablodan habersizdir; tablo içeriği yalnızca bir kez, veri olarak yerleştirilir | Çalışma anında satır döngüsü |
+| ADR-15 | Araç çağrıları doğrulanır ama **çalıştırılmaz** | Testin yan etkisi olmaz, güvenli ve tekrarlanabilir kalır; aracın kendisi uygulamanın birim testlerinin konusudur | Suite içinde kod çalıştırma |
 
 ## 6. Uygulanan Tasarım Prensipleri
 

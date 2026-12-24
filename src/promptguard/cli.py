@@ -15,9 +15,10 @@ from promptguard import __version__
 from promptguard.application.calibrator import calibrate
 from promptguard.application.comparator import Comparison, compare
 from promptguard.application.history import build_history
+from promptguard.application.planning import plan
 from promptguard.application.ranking import rank
 from promptguard.application.runner import SuiteRunner
-from promptguard.domain.models import Suite
+from promptguard.domain.models import Case, Suite
 from promptguard.domain.results import CaseResult, RunResult
 from promptguard.errors import ConfigError, ExitCode, PromptGuardError
 from promptguard.infrastructure.loader import (
@@ -42,6 +43,7 @@ from promptguard.infrastructure.reporters.calibration import print_calibration
 from promptguard.infrastructure.reporters.console import (
     print_case_progress,
     print_comparison,
+    print_plan,
     print_ranking,
     print_run,
 )
@@ -168,6 +170,10 @@ def run(
     name_filter: Annotated[
         str | None, typer.Option("--filter", "-k", help="Only run cases whose name contains this.")
     ] = None,
+    failed_in: Annotated[
+        Path | None,
+        typer.Option(help="Only run cases that did not pass in this result JSON.", dir_okay=False),
+    ] = None,
     concurrency: Annotated[
         int, typer.Option("--concurrency", "-j", min=1, max=32, help="Parallel jobs.")
     ] = 1,
@@ -193,9 +199,8 @@ def run(
     with _user_errors():
         suite = load_suite(suite_path)
         baseline_result = load_result(baseline) if baseline else None
-        cases = suite.select(tags=set(tag or ()), name_contains=name_filter)
-        if not cases:
-            raise ConfigError("No test cases match the given --tag/--filter.")
+        failed = load_result(failed_in).failed_cases() if failed_in else None
+        cases = _select(suite, set(tag or ()), name_filter, failed)
 
         provider = _connect(suite, cache_dir if cache else None)
         variants = suite.effective_variants()
@@ -233,6 +238,18 @@ def run(
     code = _run_exit_code(result, comparison)
     if code is not ExitCode.OK:
         raise typer.Exit(code)
+
+
+def _select(
+    suite: Suite, tags: set[str], name_contains: str | None, failed: set[str] | None
+) -> list[Case]:
+    if failed is not None and not failed:
+        out.print("[green]Nothing to do:[/] every case passed in the result given by --failed-in")
+        raise typer.Exit
+    cases = suite.select(tags=tags, name_contains=name_contains, names=failed)
+    if not cases:
+        raise ConfigError("No test cases match the given --tag/--filter/--failed-in.")
+    return cases
 
 
 def _connect(suite: Suite, cache_dir: Path | None) -> FullProvider:
@@ -288,6 +305,35 @@ def validate(suite_path: SuiteArg = Path("promptguard.yaml")) -> None:
         + f"{len(variants)} variant(s), {len(cases) * len(variants)} job(s)"
     )
     out.print(f"Models: {escape(', '.join(suite.models_in_use()))}")
+
+
+@app.command(name="plan")
+def plan_command(
+    suite_path: SuiteArg = Path("promptguard.yaml"),
+    baseline_rate: Annotated[
+        float, typer.Option(min=0.01, max=1, help="Pass rate you expect before a change.")
+    ] = 0.9,
+    alpha: Annotated[
+        float, typer.Option(min=0.0001, max=0.5, help="The --alpha you compare with.")
+    ] = 0.05,
+) -> None:
+    """Show which drops a suite can prove with how many repeats, without calling a model."""
+    with _user_errors():
+        suite = load_suite(suite_path)
+        rows = plan(
+            len(suite.tests),
+            len(suite.effective_variants()),
+            sorted({5, 10, 20, 40, suite.defaults.repeat}),
+            baseline_rate=baseline_rate,
+            alpha=alpha,
+            copies=max(1, round(len(suite.cases()) / len(suite.tests))),
+        )
+    print_plan(out, rows, current=suite.defaults.repeat)
+    if suite.defaults.options.get("temperature") == 0:
+        out.print(
+            "[yellow]Note:[/] at temperature 0 repeats are copies of one answer and prove nothing. "
+            "Use a higher temperature with --alpha."
+        )
 
 
 @app.command()

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from promptguard.application.history import build_history
+from promptguard.domain.ports import ToolCall
 from promptguard.domain.results import AssertionResult, AttemptResult, CaseResult, RunResult
 from promptguard.infrastructure.reporters.panel import write_panel
 
@@ -146,3 +147,20 @@ def test_a_broken_link_falls_back_to_the_latest_run(tmp_path: Path, view: str) -
 
     assert "0 of 2 cases passed" in dom
     assert "<img" not in dom
+
+
+@pytest.mark.browser
+@pytest.mark.req("FR-57")
+@pytest.mark.req("FR-58")
+def test_tool_calls_and_earlier_replies_are_shown(tmp_path: Path) -> None:
+    attempt = AttemptResult(
+        index=0, tool_calls=(ToolCall("find", {"q": "<img>"}),), earlier_replies=("Sure <img>",)
+    )
+    run = _run(0, 20)
+    case = run.cases[0].model_copy(update={"attempts": (attempt,)})
+
+    dom = _open(tmp_path, runs=[run.model_copy(update={"cases": [case]})])
+
+    assert 'Tool call: find(q="&lt;img&gt;")' in dom
+    assert "Earlier reply: Sure &lt;img&gt;" in dom
+    assert "(no answer)</pre>" not in dom

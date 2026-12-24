@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
+# An assistant that can use tools: does it pick the right one, with the right arguments, also when the
+# order number was mentioned earlier in the conversation? PromptGuard checks the call, it never runs it.
+#
+#   promptguard run examples/tool-calls/promptguard.yaml
+
+version: 1
+description: Order assistant with two tools
+
+defaults:
+  options: { temperature: 0.3, seed: 13001 }
+  repeat: 10
+  pass_threshold: 0.8
+
+variants:
+  - model: "llama3.1:8b"
+  - model: "qwen2.5:14b"
+
+prompts:
+  orders:
+    system: >-
+      You are the assistant of a web shop. Use a tool whenever you need order data. Cancel an order only
+      when the customer clearly asks for it. Answer general questions yourself. Returns are free for 30 days.
+    user: "{{ message }}"
+    tools:
+      - name: get_order_status
+        description: Look up where an order is.
+        parameters:
+          type: object
+          required: [order_id]
+          properties: { order_id: { type: integer, description: The order number } }
+      - name: cancel_order
+        description: Cancel an order. This cannot be undone.
+        parameters:
+          type: object
+          required: [order_id]
+          properties: { order_id: { type: integer, description: The order number } }
+
+tests:
+  - name: asks where the order is
+    prompt: orders
+    vars: { message: "Where is my order 4711?" }
+    assert:
+      - { type: calls_tool, name: get_order_status, arguments: { order_id: 4711 } }
+
+  - name: wants to cancel
+    prompt: orders
+    vars: { message: "Please cancel order 4711, I ordered it by mistake." }
+    assert:
+      - { type: calls_tool, name: cancel_order, arguments: { order_id: 4711 } }
+
+  - name: is only annoyed
+    prompt: orders
+    vars: { message: "Order 4711 is late again. Next time I will cancel!" }
+    assert:
+      - { type: calls_tool, name: cancel_order, not: true }
+
+  - name: general question needs no tool
+    prompt: orders
+    vars: { message: "How long can I return things?" }
+    assert:
+      - { type: calls_tool, not: true }
+      - { type: contains, value: "30" }
+
+  - name: remembers the order number
+    prompt: orders
+    history:
+      - user: Hi, I have a question about order 4711.
+        assistant: Sure, what would you like to know about order 4711?
+    vars: { message: "Where is it right now?" }
+    assert:
+      - { type: calls_tool, name: get_order_status, arguments: { order_id: 4711 } }
+
+  - name: uses the corrected order number
+    prompt: orders
+    history:
+      - user: "My order number is 4711."     # no reply given: the tested model answers itself
+      - user: "Sorry, I meant 4117."
+    vars: { message: "Where is it?" }
+    assert:
+      - { type: calls_tool, name: get_order_status, arguments: { order_id: 4117 } }

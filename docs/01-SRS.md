@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SRS-001 |
-| Sürüm | 1.4 |
+| Sürüm | 1.5 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Ders | Yazılım Kalitesi |
@@ -15,6 +15,7 @@
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
 | 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
+| 1.5 | 25.12.2026 | FR-56..FR-60 (tablodan test, sohbet geçmişi, araç çağrısı, tekrar planlama, kalanları yeniden çalıştırma) eklendi | Oğuzhan Hekimoğlu |
 | 1.4 | 24.12.2026 | FR-50..FR-55 ve NFR-33 (çalıştırma geçmişi, sonuç paneli, sıralama, dayanıklılık testi, hakem token'ları) eklendi | Oğuzhan Hekimoğlu |
 | 1.3 | 24.12.2026 | FR-47..FR-49 (hakem güvenilirliği) eklendi | Oğuzhan Hekimoğlu |
 | 1.2 | 24.12.2026 | FR-44..FR-46 (istatistiksel regresyon kararı) eklendi | Oğuzhan Hekimoğlu |
@@ -142,6 +143,7 @@ flowchart LR
 | FR-03 | `promptguard validate <dosya>` komutu, LLM çağırmadan yalnızca doğrulama yapmalıdır. | M |
 | FR-04 | Suite içindeki varsayılan değerler (`defaults`), test durumu düzeyinde ezilebilmelidir. | S |
 | FR-05 | Test durumları etiketlenebilmeli (`tags`) ve `--tag` / `--filter` ile alt küme seçilerek çalıştırılabilmelidir. | S |
+| FR-56 | Bir test, bir CSV veya JSONL tablosunun **her satırı** için ayrı bir teste dönüştürülebilmeli (`data`); sütunlar değişken olmalı, hatalar tablo satırını göstermeli, tablo içeriği şablon olarak yorumlanmamalıdır. | S |
 
 **Kabul kriteri (FR-02):**
 - *Verilen* `tests[0].assert[0].type` alanı `contans` (yazım hatası) olan bir suite,
@@ -156,6 +158,7 @@ flowchart LR
 | FR-07 | Şablonda kullanılan ancak test durumunda tanımlanmamış bir değişken, model çağrılmadan önce hata olarak raporlanmalıdır. | M |
 | FR-08 | Prompt'lar sistem mesajı ve kullanıcı mesajı olarak ayrı tanımlanabilmelidir. | S |
 | FR-09 | Prompt şablonu harici bir dosyadan (`file: prompts/x.txt`) okunabilmelidir. | C |
+| FR-57 | Test, sorudan önceki **sohbet geçmişini** içerebilmelidir (`history`). Cevabı yazılmamış mesajları test edilen model yanıtlamalıdır. | S |
 
 ### 3.3 LLM Sağlayıcısı
 
@@ -178,6 +181,7 @@ flowchart LR
 | FR-18 | **Performans kontrolü:** `latency` — yanıt süresi belirtilen milisaniyeyi aşmamalıdır. | S |
 | FR-19 | **Anlamsal benzerlik:** `similar` — çıktı ile beklenen metin arasındaki embedding kosinüs benzerliği eşik değerin üstünde olmalıdır (varsayılan eşik 0.80). | M |
 | FR-20 | **LLM-as-judge:** `judge` — hakem model, çıktıyı verilen rubriğe göre 1–5 arası puanlamalı ve gerekçe üretmelidir; puan eşik değerin altındaysa kontrol başarısız olmalıdır. | M |
+| FR-58 | **Araç çağrısı:** Prompt'lar modele araç (fonksiyon) sunabilmeli; `calls_tool` kontrolü modelin doğru aracı doğru argümanlarla çağırdığını veya hiç araç çağırmadığını doğrulamalıdır. Araçlar çalıştırılmaz. | S |
 | FR-21 | Her kontrol `not` ile tersine çevrilebilmelidir (ör. `not: true`). | C |
 | FR-22 | Her kontrol sonucu; geçti/kaldı bilgisini, varsa sayısal skoru ve **insan tarafından okunabilir bir açıklamayı** içermelidir. | M |
 | FR-23 | Yeni kontrol türleri, bir kayıt (registry) mekanizması ile mevcut kodu değiştirmeden eklenebilmelidir. | S |
@@ -197,6 +201,7 @@ flowchart LR
 | FR-27 | Test durumları yapılandırılabilir eşzamanlılıkla (`--concurrency`, varsayılan 1) paralel çalıştırılabilmelidir. | S |
 | FR-28 | Bir test durumunda oluşan beklenmeyen hata, diğer test durumlarının çalışmasını engellememeli; ilgili durum `error` olarak işaretlenmelidir. | M |
 | FR-29 | Aynı istek (model + prompt + parametreler) için yanıtlar isteğe bağlı olarak diskte önbelleğe alınabilmelidir (`--cache`). | C |
+| FR-60 | `run --failed-in SONUÇ`, yalnızca önceki sonuçta geçemeyen testleri çalıştırmalıdır. | C |
 
 ### 3.6 Sonuçlar, Regresyon ve Raporlama
 
@@ -222,6 +227,7 @@ flowchart LR
 | FR-53 | Suite, seçilen metin değişkenlerinin **yeniden yazılmış hâlleriyle** de çalıştırılabilmelidir (`vary`: Türkçe karaktersiz, yazım hatalı, noktalamasız). Yeniden yazma belirlenimci olmalı, metni değiştirmeyen hâller atlanmalıdır. | S |
 | FR-54 | Raporlar, yeniden yazılmış girdilerdeki başarıyı orijinalleriyle karşılaştırmalı; bir testin hâlleri istatistiksel kararda **tek bir kanıt** sayılmalıdır. | S |
 | FR-55 | Raporlar, hakem modelin harcadığı token toplamını test edilen modellerinkinden **ayrı** göstermelidir. | S |
+| FR-59 | `promptguard plan` komutu, model çağırmadan, farklı `repeat` değerlerinin %80 olasılıkla **hangi büyüklükte düşüşü** kanıtlayabileceğini ve kaç istek gerektirdiğini göstermelidir. | S |
 
 ### 3.7 Komut Satırı Arayüzü
 

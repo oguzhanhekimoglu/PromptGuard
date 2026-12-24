@@ -13,6 +13,7 @@ import httpx
 from promptguard.domain.ports import Completion, GenerationRequest
 from promptguard.errors import ProviderError, ProviderUnavailableError
 from promptguard.infrastructure.providers.http import JsonHttpClient, ProviderHTTPError, Sleeper
+from promptguard.infrastructure.providers.tools import offered_tools, read_tool_calls
 
 OPTION_ALIASES = {"num_predict": "max_tokens"}
 """Ollama option names translated so one suite can run on both kinds of server."""
@@ -68,13 +69,15 @@ class OpenAICompatibleProvider:
             "model": request.model,
             "messages": [{"role": m.role, "content": m.content} for m in request.messages],
             "stream": False,
+            **offered_tools(request),
         }
         started = time.perf_counter()
         data = self._http.request("POST", "/chat/completions", json=payload)
         latency_ms = (time.perf_counter() - started) * 1000
         try:
-            text = data["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError) as exc:
+            message = data["choices"][0]["message"]
+            text = message["content"] if not message.get("tool_calls") else message.get("content")
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
             raise ProviderError(
                 f"Unexpected response from /chat/completions: {data!r:.200}"
             ) from exc
@@ -85,6 +88,7 @@ class OpenAICompatibleProvider:
             latency_ms=latency_ms,
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
+            tool_calls=read_tool_calls(message),
         )
 
     def embed(self, texts: Sequence[str], *, model: str) -> list[list[float]]:

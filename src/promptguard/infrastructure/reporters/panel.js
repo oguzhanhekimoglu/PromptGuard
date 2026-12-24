@@ -378,7 +378,7 @@
   function groupAnswers(attempts) {
     const groups = new Map();
     for (const a of attempts) {
-      const key = JSON.stringify([a.passed, a.output, a.problems]);
+      const key = JSON.stringify([a.passed, a.earlier, a.output, a.calls, a.problems]);
       if (!groups.has(key)) groups.set(key, { ...a, count: 0 });
       groups.get(key).count += 1;
     }
@@ -389,7 +389,9 @@
       el("div", { class: "meta" },
         el("span", { class: a.passed ? "passed" : "failed" }, a.passed ? "✓ passed" : "✗ failed"),
         a.count > 1 ? ` · ${a.count} times` : ""),
-      el("pre", {}, a.output || "(no answer)"),
+      ...a.earlier.map((text) => el("pre", { class: "muted" }, `Earlier reply: ${text}`)),
+      a.output || !a.calls.length ? el("pre", {}, a.output || "(no answer)") : "",
+      ...a.calls.map((call) => el("pre", {}, `Tool call: ${call}`)),
       ...a.problems.map((p) => el("div", { class: "problem" }, p)));
   }
 

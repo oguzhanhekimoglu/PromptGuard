@@ -13,7 +13,12 @@ from typer.testing import CliRunner
 from promptguard import __version__
 from promptguard.cli import _version_callback, app
 from promptguard.errors import ExitCode
-from promptguard.infrastructure.loader import load_calibration
+from promptguard.infrastructure.loader import (
+    load_calibration,
+    load_result,
+    load_suite,
+    save_result,
+)
 
 runner = CliRunner()
 
@@ -586,3 +591,39 @@ def test_variations_are_counted_and_reported(suite: Path) -> None:
 
     assert "2 test(s), 2 variation(s), 1 variant(s), 4 job(s)" in checked.stdout
     assert "Rewritten inputs against the originals" in result.stdout
+
+
+@pytest.mark.req("FR-59")
+def test_plan_marks_the_current_setting(suite: Path) -> None:
+    text = suite.read_text(encoding="utf-8")
+    result = runner.invoke(app, ["plan", str(suite)])
+    suite.write_text(
+        text.replace("{ model: fake }", "{ model: fake, repeat: 7, options: { temperature: 0 } }"),
+        encoding="utf-8",
+    )
+    cold = runner.invoke(app, ["plan", str(suite)])
+
+    assert result.exit_code == cold.exit_code == ExitCode.OK
+    assert "1 (now)" in result.stdout
+    assert "at temperature 0" not in result.stdout
+    assert "7 (now)" in cold.stdout
+    assert "at temperature 0 repeats are copies" in cold.stdout
+
+
+@pytest.mark.req("FR-60")
+def test_failed_cases_can_be_run_again(suite: Path, tmp_path: Path) -> None:
+    first, second = tmp_path / "1.json", tmp_path / "2.json"
+    names = [t.name for t in load_suite(suite).tests]
+    result = runner.invoke(app, ["run", str(suite), "-o", str(first)])
+    assert result.exit_code == ExitCode.OK
+    nothing = runner.invoke(app, ["run", str(suite), "--failed-in", str(first)])
+    assert nothing.exit_code == ExitCode.OK
+    assert "Nothing to do" in nothing.stdout
+
+    saved = load_result(first)
+    broken = saved.cases[0].model_copy(update={"attempts": ()})
+    save_result(saved.model_copy(update={"cases": [broken, *saved.cases[1:]]}), first)
+    again = runner.invoke(app, ["run", str(suite), "--failed-in", str(first), "-o", str(second)])
+
+    assert again.exit_code == ExitCode.OK
+    assert [c.case for c in load_result(second).cases] == names[:1]

@@ -13,6 +13,8 @@ from promptguard.domain.calibration import CalibrationResult, CalibrationSet, La
 from promptguard.domain.models import Suite
 from promptguard.domain.results import RESULT_SCHEMA_VERSION, RunResult
 from promptguard.errors import ConfigError
+from promptguard.infrastructure.datasets import expand_data_tests
+from promptguard.infrastructure.files import read_beside_suite, read_text
 
 M = TypeVar("M", bound=BaseModel)
 
@@ -42,32 +44,6 @@ def _issues(error: ValidationError) -> list[str]:
     return issues
 
 
-def _read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except FileNotFoundError as exc:
-        raise ConfigError(f"File not found: {path}") from exc
-    except (OSError, UnicodeDecodeError) as exc:
-        raise ConfigError(f"Cannot read {path}: {exc}") from exc
-
-
-def _read_prompt_file(reference: Any, base_dir: Path, where: str) -> str:
-    """Read a prompt file, refusing paths that leave the suite's folder (NFR-32)."""
-    if not isinstance(reference, str) or not reference:
-        raise ConfigError(f"{where}.file: must be a path relative to the suite file")
-    root = base_dir.resolve()
-    path = (root / reference).resolve()
-    if not path.is_relative_to(root):
-        raise ConfigError(
-            f"{where}.file: {reference} is outside the suite folder",
-            hint="Prompt files must live next to the suite file or in a subfolder.",
-        )
-    try:
-        return _read_text(path)
-    except ConfigError as exc:
-        raise ConfigError(f"{where}.file: {exc.message}") from exc
-
-
 def _resolve_prompt_files(data: dict[str, Any], base_dir: Path) -> None:
     """Replace every ``{file: path}`` in ``prompts`` with the file's text (FR-09)."""
     prompts = data.get("prompts")
@@ -79,14 +55,17 @@ def _resolve_prompt_files(data: dict[str, Any], base_dir: Path) -> None:
         for role in ("system", "user"):
             value = prompt.get(role)
             if isinstance(value, dict) and set(value) == {"file"}:
-                prompt[role] = _read_prompt_file(value["file"], base_dir, f"prompts.{name}.{role}")
+                prompt[role] = read_beside_suite(
+                    value["file"], base_dir, f"prompts.{name}.{role}.file"
+                )
 
 
 def parse_suite(text: str, *, source: str = "<string>", base_dir: Path | None = None) -> Suite:
     """Parse and validate suite YAML.
 
     Only ``yaml.safe_load`` is used, so tags such as ``!!python/object`` are rejected (NFR-14).
-    ``{file: path}`` prompts are read relative to ``base_dir``; without it they are invalid.
+    ``{file: path}`` prompts and ``data`` tables are read relative to ``base_dir``; without it they
+    are invalid.
 
     Raises:
         ConfigError: The YAML is malformed or does not describe a valid suite.
@@ -94,7 +73,19 @@ def parse_suite(text: str, *, source: str = "<string>", base_dir: Path | None = 
     data = _parse_yaml(text, source, kind="suite", hint=_SUITE_HINT)
     if base_dir is not None:
         _resolve_prompt_files(data, base_dir)
+        if isinstance(data.get("tests"), list):
+            data["tests"], origins = expand_data_tests(data["tests"], base_dir)
+            try:
+                return _validate(Suite, data, source, kind="suite")
+            except ConfigError as exc:
+                exc.issues = [_name_origin(issue, origins) for issue in exc.issues]
+                raise
     return _validate(Suite, data, source, kind="suite")
+
+
+def _name_origin(issue: str, origins: Sequence[str]) -> str:
+    """Point at the test and table row in the user's files, not at the expanded list."""
+    return re.sub(r"\btests\[(\d+)\]", lambda m: origins[int(m[1])], issue)
 
 
 def _parse_yaml(text: str, source: str, *, kind: str, hint: str | None = None) -> dict[str, Any]:
@@ -129,7 +120,7 @@ def load_suite(path: Path) -> Suite:
     Raises:
         ConfigError: The file cannot be read or is invalid.
     """
-    return parse_suite(_read_text(path), source=str(path), base_dir=path.parent)
+    return parse_suite(read_text(path), source=str(path), base_dir=path.parent)
 
 
 def load_calibration(path: Path) -> CalibrationSet:
@@ -138,7 +129,7 @@ def load_calibration(path: Path) -> CalibrationSet:
     Raises:
         ConfigError: The file cannot be read or is invalid.
     """
-    data = _parse_yaml(_read_text(path), str(path), kind="calibration file")
+    data = _parse_yaml(read_text(path), str(path), kind="calibration file")
     return _validate(CalibrationSet, data, str(path), kind="calibration file")
 
 
@@ -150,7 +141,7 @@ def load_labels(path: Path) -> Labels:
     """
     if not path.exists():
         return Labels()
-    data = _parse_yaml(_read_text(path), str(path), kind="labels file")
+    data = _parse_yaml(read_text(path), str(path), kind="labels file")
     return _validate(Labels, data, str(path), kind="labels file")
 
 
@@ -225,7 +216,7 @@ def load_result(path: Path) -> RunResult:
     Raises:
         ConfigError: The file is unreadable, not a result file, or uses another schema version.
     """
-    text = _read_text(path)
+    text = read_text(path)
     try:
         result = RunResult.model_validate_json(text)
     except ValidationError as exc:

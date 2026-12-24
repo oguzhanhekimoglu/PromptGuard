@@ -6,7 +6,8 @@ import pytest
 import yaml
 
 from promptguard.domain.assertions.text import Contains
-from promptguard.domain.models import PromptTemplate, Suite, Variant
+from promptguard.domain.models import Suite, Variant
+from promptguard.domain.prompts import PromptTemplate
 from promptguard.errors import ConfigError
 from promptguard.infrastructure.loader import format_location, load_suite, parse_suite
 

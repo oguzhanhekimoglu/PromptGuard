@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from promptguard.domain.ports import ToolCall
 from promptguard.domain.statistics import wilson_interval
 
 RESULT_SCHEMA_VERSION = 1
@@ -41,6 +42,10 @@ class AttemptResult(_Frozen):
     completion_tokens: int | None = None
     assertions: tuple[AssertionResult, ...] = ()
     error: str | None = None
+    tool_calls: tuple[ToolCall, ...] = ()
+    """Tools the model asked for (FR-58)."""
+    earlier_replies: tuple[str, ...] = ()
+    """What the model said earlier in the conversation, where the test left it open (FR-57)."""
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -163,7 +168,11 @@ class RunResult(BaseModel):
     def judge_tokens(self) -> int | None:
         """What grading cost, apart from the models under test; None without a judge (FR-55)."""
         checks = [x for c in self.cases for a in c.attempts for x in a.assertions]
-        return _sum_known([x.tokens for x in checks])
+        return sum_known([x.tokens for x in checks])
+
+    def failed_cases(self) -> set[str]:
+        """Names of the cases that did not pass on every variant (FR-60)."""
+        return {c.case for c in self.cases if c.status != "passed"}
 
     def variant_stats(self) -> list["VariantStats"]:
         """Quality, speed and token usage per variant, in run order (FR-40)."""
@@ -211,8 +220,8 @@ class VariantStats(_Frozen):
             mean_rate=_mean_rate(cases),
             p50_latency_ms=percentile(latencies, 50),
             p95_latency_ms=percentile(latencies, 95),
-            prompt_tokens=_sum_known([a.prompt_tokens for a in attempts]),
-            completion_tokens=_sum_known([a.completion_tokens for a in attempts]),
+            prompt_tokens=sum_known([a.prompt_tokens for a in attempts]),
+            completion_tokens=sum_known([a.completion_tokens for a in attempts]),
         )
 
 
@@ -231,6 +240,7 @@ def percentile(values: Sequence[float], percent: int) -> float | None:
     return sorted(values)[rank - 1]
 
 
-def _sum_known(counts: Sequence[int | None]) -> int | None:
+def sum_known(counts: Sequence[int | None]) -> int | None:
+    """Add up what was reported; None if nothing was."""
     known = [n for n in counts if n is not None]
     return sum(known) if known else None

@@ -24,9 +24,10 @@ as **untrusted input**:
 | Prompt injection against the LLM judge | Output is fenced with delimiters and the judge is told to ignore instructions inside it; covered by tests | NFR-16 |
 | Script injection through model output in the results panel | Output is embedded as escaped JSON and shown with `textContent`; the Content-Security-Policy admits only PromptGuard's own script by hash and blocks all network access; tested in a real browser | NFR-33 |
 | Leaked API keys | Suites hold only the *name* of an environment variable; keys never appear in errors, reports or the cache | NFR-31 |
-| Reading files outside the project | `file:` prompts are confined to the suite's folder, symlinks included | NFR-32 |
+| Reading files outside the project | `file:` prompts and `data:` tables are confined to the suite's folder, symlinks included | NFR-32 |
 | Markup or @mention injection in Markdown reports | HTML escaping, output only inside `<pre>`; covered by tests | NFR-15 |
-| Template injection | Suite variables are passed as data, never compiled as templates | — |
+| Side effects of tool calls | Tools are only offered to the model; the requested call is checked, never run | FR-58 |
+| Template injection | Suite variables and table cells are passed as data, never compiled as templates | — |
 | Compromised GitHub Actions | Third-party actions are pinned to commit SHAs, workflow tokens are read-only by default | — |
 | Vulnerable dependencies | `pip-audit` in CI, Dependabot updates | NFR-17 |
 | Insecure code patterns | `bandit`, ruff `S` rules and CodeQL in CI | NFR-18 |

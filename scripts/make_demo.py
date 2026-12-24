@@ -11,7 +11,8 @@ from pathlib import Path
 
 from promptguard.application.history import build_history
 from promptguard.application.runner import SuiteRunner
-from promptguard.domain.models import PromptTemplate, Variant
+from promptguard.domain.models import Variant
+from promptguard.domain.prompts import PromptTemplate
 from promptguard.infrastructure.loader import load_suite
 from promptguard.infrastructure.providers import create_provider
 from promptguard.infrastructure.reporters.panel import write_panel

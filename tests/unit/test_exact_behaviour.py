@@ -13,8 +13,8 @@ from promptguard.domain.assertions.base import clip
 from promptguard.domain.assertions.judge import JUDGE_SYSTEM_PROMPT, Judge, build_judge_messages
 from promptguard.domain.assertions.semantic import Similar, cosine_similarity
 from promptguard.domain.assertions.structured import IsJson, JsonSchema, extract_json
-from promptguard.domain.models import PromptTemplate
 from promptguard.domain.ports import Completion, GenerationRequest
+from promptguard.domain.prompts import PromptTemplate
 from promptguard.domain.results import AssertionResult, AttemptResult, CaseResult, RunResult
 from promptguard.domain.templating import render
 from promptguard.errors import TemplateRenderError

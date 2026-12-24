@@ -52,13 +52,27 @@ Raporlardaki varyant geçme oranları ayrıca %95 **Wilson güven aralığı** i
 - 10 tekrar bu düşüşü kanıtlamaya yetmedi; araç yanlış bir kesinlik yerine "belirsiz" dedi. İkinci ölçüm ilk veriye ekleme yapılarak değil, yeni seed'lerle baştan yapıldı.
 - Aynı prompt 10 tekrarla ikinci kez çalıştırıldığında regresyon bildirilmedi.
 
-## 5. Sınırlar
+## 5. Kaç tekrar yeter?
+
+Yanlış alarmı azaltmanın bedeli, küçük bir ölçümün gerçek düşüşleri de kaçırmasıdır. `promptguard plan` bunu model çağırmadan önce hesaplar: hangi `repeat` değeri, hangi düşüşü beş denemenin dördünde kanıtlar? Aşağıdaki tablo `examples/prompt-regression` içindir (12 test, tek model, başlangıç başarısı %90):
+
+| Tekrar | İstek | Tek testte | Bütün testlerde aynı anda |
+|---:|---:|---:|---:|
+| 5 | 60 | tam bozulma bile kanıtlanamaz | 20 puan |
+| 10 | 120 | 84 puan | 14 puan |
+| 20 | 240 | 58 puan | 9 puan |
+| 40 | 480 | 38 puan | 7 puan |
+
+- **Tek test** sütunu kesindir: bütün olası sonuçlar sayılır. En katı düzeltme (Bonferroni) kullanıldığı için gerçek güç biraz daha yüksek olabilir.
+- **Bütün testler** sütunu normal yaklaşımdır; testler bunu simülasyonla karşılaştırır (fark en fazla 10 puan). Düşüşün her testte aynı olduğunu varsayar.
+
+## 6. Sınırlar
 
 - Genel test, testlerin gerçek kullanımı temsil ettiğini varsayar. Birbirine çok benzeyen testler kanıtı olduğundan güçlü gösterir.
 - İki çalıştırmanın tekrar sayıları farklıysa genel p değeri yaklaşıktır; rapor uyarır.
 - Sıcaklık 0 yalnızca `temperature: 0` seçeneğinden anlaşılır. 0.2.0 ve öncesinde kaydedilen sonuçlarda bu bilgi yoktur.
 - "Belirsiz", "kalite aynı" demek değildir; elde yeterli kanıt olmadığını söyler.
-- Aynı veriye bakıp anlamlı çıkana kadar tekrar eklemek garantiyi bozar. Tekrar sayısı baştan seçilmelidir.
+- Aynı veriye bakıp anlamlı çıkana kadar tekrar eklemek garantiyi bozar. Tekrar sayısı baştan seçilmelidir (`promptguard plan`).
 
 ## Kaynaklar
 

@@ -69,7 +69,14 @@ def test_page_contains_runs_answers_and_verdicts() -> None:
     [case] = suite["runs"][1]["cases"]
     assert case["prompt"] == "answer"
     assert case["attempts"] == [
-        {"output": "answer", "passed": False, "ms": 12.5, "problems": ["equals: answer"]}
+        {
+            "output": "answer",
+            "calls": [],
+            "earlier": [],
+            "passed": False,
+            "ms": 12.5,
+            "problems": ["equals: answer"],
+        }
     ]
     assert suite["runs"][0]["cases"][0]["attempts"][0]["problems"] == []
     assert suite["diffs"]["0-1"]["cases"] == {"m :: answer": ["inconclusive", 1.0]}

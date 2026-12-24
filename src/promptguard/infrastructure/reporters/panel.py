@@ -121,6 +121,8 @@ def _case(case: CaseResult) -> dict[str, Any]:
 def _attempt(attempt: AttemptResult) -> dict[str, Any]:
     return {
         "output": attempt.output,
+        "calls": [str(call) for call in attempt.tool_calls],
+        "earlier": list(attempt.earlier_replies),
         "passed": attempt.passed,
         "ms": attempt.latency_ms,
         "problems": [attempt.error]

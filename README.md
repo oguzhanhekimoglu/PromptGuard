@@ -72,8 +72,10 @@ tests:
       - { type: regex, pattern: '^account$', ignore_case: true }
 ```
 
-There are 13 checks, from `contains` and `json_schema` to `similar` (embeddings) and `judge` (a model
-grades the answer). All options: **[reference](docs/reference.md)**.
+There are 14 checks, from `contains` and `json_schema` to `similar` (embeddings) and `judge` (a model
+grades the answer). Tests can also come [from a CSV file](docs/reference.md#tests-from-a-table), continue a
+[conversation](docs/reference.md#conversations) or check which [tool an agent calls](docs/reference.md#tool-calls).
+All options: **[reference](docs/reference.md)**.
 
 ## See what changed
 
@@ -115,7 +117,8 @@ How often is each rule wrong? 2,000 simulated comparisons per row, 20 cases, 10 
 | one case completely broken | 100% | 100% | 78% |
 
 The price is that small drops need more cases or repeats to be proven; PromptGuard reports them as
-`inconclusive` and says when `repeat` is too low. Method and limits:
+`inconclusive` and says when `repeat` is too low. `promptguard plan` tells you beforehand how many repeats
+you need for the drop you care about. Method and limits:
 [docs/06-istatistik.md](docs/06-istatistik.md) (Turkish).
 
 ## Can you trust the judge?
@@ -196,11 +199,11 @@ afterthought. Course documents are in Turkish under [`docs/`](docs/); the
 
 | Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 55 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 60 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
 | Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
 | Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
 | Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |
-| Tests | 550+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, real browser, security, performance, live Ollama | CI |
+| Tests | 600+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, real browser, security, performance, live Ollama | CI |
 | Coverage | line + branch | ≥ 85 % (currently 99 %) |
 | Mutation testing | mutmut on domain + application | ≥ 70 % (currently 95 %) |
 | Static analysis | ruff (incl. bandit rules, docstrings, complexity), mypy `--strict`, radon | 0 issues, CC ≤ 10, MI grade A |
