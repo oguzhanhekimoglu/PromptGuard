@@ -33,7 +33,7 @@ LLM tabanlı uygulamalarda bir prompt'u değiştirmek ya da daha küçük bir mo
 
 | Metrik | Hedef | Sonuç |
 |---|---|---|
-| Otomatik test | — | 530 |
+| Otomatik test | — | 532 |
 | Kod kapsamı (satır + dal) | ≥ %85 | %99,7 |
 | Mutasyon skoru | ≥ %70 | %94,6 |
 | Gereksinim kapsamı | Tüm *Must* gereksinimleri | 85 gereksinimin tamamı |
@@ -47,7 +47,7 @@ Gereksinimler: Python ≥ 3.11 ve [uv](https://docs.astral.sh/uv/). Ollama **ger
 
 ```console
 uv sync                                   # bağımlılıkları kurar
-uv run pytest                             # 522 testi çalıştırır, kapsam raporu verir
+uv run pytest                             # 524 testi çalıştırır, kapsam raporu verir
 
 uv run promptguard run examples/offline-demo/promptguard.yaml --html rapor.html
 ```

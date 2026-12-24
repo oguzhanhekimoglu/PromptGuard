@@ -149,10 +149,11 @@ against fixed answers without a judge model.
 With this many questions, chance can still explain the gaps between the first four; `promptguard rank`
 says so instead of naming a winner.
 
-English instructions first looked better than Turkish ones. The answers told another
-story: models copied the category descriptions from the Turkish prompt or garbled the label. Stating the answer format explicitly, still
-in Turkish, raised two models from about 30% to 84% and 94% on the 16 label questions. Data, method
-and limits: [docs/09-turkce-deney.md](docs/09-turkce-deney.md) (Turkish).
+Should the instructions be Turkish or English? On 24 further questions, fixed in advance, spelling out
+the expected answer helped most: the average of all seven models rose from 46% to 74% with Turkish
+instructions and from 72% to 82% with English ones. With equally explicit wording English still led by
+9 points (p = 0.012), mostly because of the Llama models. Data, method and limits:
+[docs/09-turkce-deney.md](docs/09-turkce-deney.md) (Turkish).
 
 ## In CI
 

@@ -8,10 +8,11 @@ Tarih: 24.12.2026. İki soru soruldu:
 ## 1. Kısa cevap
 
 - **En yüksek puanı `gemma3:12b` aldı (%94).** Ancak bu testle `qwen2.5:14b` (%90) ve `qwen3-vl:8b-instruct` (%85) ile arasındaki fark şansla açıklanabilir; "en iyi model budur" denemez.
-- **3B ve daha küçük modeller bu görevler için yetersiz kaldı** (en fazla %34).
-- **İlk bakışta İngilizce talimat daha iyi göründü, ama bu fark dile mal edilemez.** Aynı Türkçe talimat, cevap biçimi açıkça söylenerek yeniden yazılınca sınıflandırma ve duygu testlerinde `qwen3-vl:4b-instruct` %29'dan %94'e, `llama3.1:8b` %31'den %84'e çıktı.
+- **3B ve daha küçük modeller bu görevler için yetersiz kaldı** (40 soruda en fazla %34).
+- **En çok kazandıran şey, beklenen cevabı açıkça yazmak oldu.** 24 yeni soruda yedi modelin ortalaması Türkçe talimatla %46'dan %74'e, İngilizce talimatla %72'den %82'ye çıktı.
+- **İngilizce talimat yine de önde.** İki dil de aynı açıklıkta yazıldığında fark 26 puandan 9 puana indi, ama kaybolmadı (p = 0,012). Farkın çoğu `llama` modellerinden geliyor; `qwen` ve `gemma` modellerinde fark en fazla 7 puan.
 
-Pratik sonuç: talimatı İngilizceye çevirmeden önce, beklenen cevabı açıkça yazmayı deneyin.
+Pratik sonuç: önce beklenen cevabı açıkça yazın. Bir `llama` modeli kullanıyorsanız talimatı İngilizce yazmayı da deneyin.
 
 ## 2. Kurulum
 
@@ -20,16 +21,16 @@ Pratik sonuç: talimatı İngilizceye çevirmeden önce, beklenen cevabı açık
 | Test | 40 soru, 5 görev, her biri 8 soru: talep sınıflandırma, duygu (ironi ve olumsuzlama dahil), tutar ve tarih çıkarma, belgeye bağlı cevap (yarısının cevabı metinde yok), dil bilgisi |
 | Model | 7 yerel model, Ollama'daki varsayılan nicemleme ile |
 | Talimat | Türkçe ve İngilizce; soru metni her zaman Türkçe |
-| Tekrar | Her soru 5 kez, sıcaklık 0,7: toplam 2.800 cevap |
+| Tekrar | Her soru 5 kez, sıcaklık 0,7: toplam 2.800 cevap (4. ve 5. bölümlerdeki ek ölçümler hariç) |
 | Puanlama | Sabit doğru cevap (regex ve JSON Schema). Hakem model **kullanılmadı** |
 | Donanım | RTX 4070 Laptop, 8 GB |
 
-Dosyalar: [test takımı](../examples/turkish-benchmark/promptguard.yaml), [bütün cevaplar](kanitlar/turkce-deney.json), [ek ölçümün cevapları](kanitlar/turkce-deney-ek.json).
+Dosyalar: [test takımı](../examples/turkish-benchmark/promptguard.yaml), [bütün cevaplar](kanitlar/turkce-deney.json), [ek ölçümün cevapları](kanitlar/turkce-deney-ek.json), [doğrulamanın cevapları](kanitlar/turkce-deney-dogrulama.json).
 
 ```console
 promptguard run examples/turkish-benchmark/promptguard.yaml -o result.json
 promptguard rank result.json
-uv run python scripts/analyse_turkish.py docs/kanitlar/turkce-deney.json docs/kanitlar/turkce-deney-ek.json
+uv run python scripts/analyse_turkish.py docs/kanitlar/turkce-deney.json docs/kanitlar/turkce-deney-ek.json docs/kanitlar/turkce-deney-dogrulama.json
 ```
 
 ## 3. Sonuçlar
@@ -105,10 +106,36 @@ Bunu sınamak için aynı 16 soruya üçüncü bir talimat yazıldı: yine Türk
 
 Açık yazılan Türkçe talimat, en küçük model dışında hepsinde İngilizceye eşit veya daha yüksek çıktı. "Esnek" sütunlarındaki artış, sorunun yalnızca biçim olmadığını da gösteriyor: açık talimat bazı modellerde doğru etiketi bulmayı da kolaylaştırdı.
 
-## 5. Sınırlar
+Bu ölçümün iki zayıf noktası vardı: yeni talimat, cevaplar görüldükten sonra **aynı sorular** için yazılmıştı ve İngilizce talimat aynı şekilde iyileştirilmemişti. Bu yüzden bir doğrulama yapıldı.
+
+## 5. Doğrulama: yeni sorular, iki dilde de açık talimat
+
+24 yeni soru yazıldı ve dört talimat (kısa / açık × Türkçe / İngilizce) yedi modelde denendi: 3.360 cevap. Sorular ve yapılacak dört test, ilk çalıştırmadan önce [`confirm.yaml`](../examples/turkish-benchmark/confirm.yaml) dosyasında commit edildi. Kanıt birimi sorudur: her sorunun puanı yedi modelin ortalamasıdır.
+
+|Model|TR kısa|TR açık|EN kısa|EN açık|
+|---|---|---|---|---|
+|llama3.2:1b|0%|0%|10%|15%|
+|llama3.2|2%|48%|42%|72%|
+|qwen3-vl:4b-instruct|24%|100%|92%|98%|
+|llama3.1:8b|27%|75%|63%|92%|
+|qwen3-vl:8b-instruct|92%|100%|98%|99%|
+|gemma3:12b|92%|93%|97%|100%|
+|qwen2.5:14b|86%|100%|100%|100%|
+|**Ortalama**|**46%**|**74%**|**72%**|**82%**|
+
+|Soru|Karşılaştırma|Fark (puan)|p|
+|---|---|---|---|
+|Dil, kısa talimat|TR → EN|+26|<0,001|
+|Dil, açık talimat|TR → EN|+9|0,012|
+|Yazılış, Türkçe|kısa → açık|+28|<0,001|
+|Yazılış, İngilizce|kısa → açık|+11|<0,001|
+
+Doğrulama ilk izlenimi hem destekledi hem düzeltti. Açık yazmanın kazancı yeni sorularda da görüldü. Ancak 4. bölümdeki tabloya bakıp "açık yazınca dil farkı kalmıyor" demek yanlış olurdu: İngilizce talimat da açık yazılınca yeniden öne geçti.
+
+## 6. Sınırlar
 
 - 40 soru azdır. %5-10'luk farkları kanıtlamaya yetmez; tablodaki yakın sıralar değişebilir.
-- Üçüncü talimat, cevaplar **görüldükten sonra** ve aynı sorular için yazıldı. Gerçek kazanç yeni sorularda daha küçük olabilir.
-- İngilizce talimat aynı şekilde iyileştirilmedi. Bu yüzden "Türkçe talimat daha iyidir" sonucu da çıkmaz; yalnızca ilk farkın dile mal edilemeyeceği gösterildi.
+- Dil ve yazılış sonuçları yalnızca sınıflandırma ve duygu görevleri için doğrulandı. Her dil ve yazılış için tek bir talimat denendi; başka bir cümleyle fark değişebilir.
+- Doğrulamadaki p değerleri bu yedi model için, soruların değişkenliğini hesaba katar; başka modellere genellenemez.
 - Sorular bu deney için yazıldı ve ikinci bir kişi tarafından denetlenmedi. Sonuç, modellerin genel Türkçe başarısı değil, bu görevlerdeki başarısıdır.
 - "tam" puan bilerek katıdır: doğru sonucu açıklamayla birlikte veren cevap da yanlış sayılır (`qwen3-vl:8b-instruct`, kargo hesabı sorusu).

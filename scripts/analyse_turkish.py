@@ -2,18 +2,20 @@
 
 Run with::
 
-    uv run python scripts/analyse_turkish.py result.json followup.json
+    uv run python scripts/analyse_turkish.py result.json followup.json confirm.json
 """
 
 import re
 import sys
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 from statistics import mean
 
 from promptguard.application.ranking import rank
+from promptguard.application.significance import exact_rate
 from promptguard.domain.results import CaseResult, RunResult
-from promptguard.domain.statistics import holm
+from promptguard.domain.statistics import holm, sign_flip_p
 from promptguard.infrastructure.loader import load_result
 from promptguard.infrastructure.reporters.formatting import format_p
 
@@ -25,7 +27,13 @@ TASKS = {
     "dil": "Dil bilgisi",
 }
 LABELS = {"sınıf": ("fatura", "teknik", "hesap", "genel"), "duygu": ("olumlu", "olumsuz")}
-ARGUMENTS = 3
+ARGUMENTS = 4
+PLANNED = [  # written down in confirm.yaml before its first run
+    ("Dil (kısa talimat)", "TR", "EN"),
+    ("Dil (açık talimat)", "TR explicit", "EN explicit"),
+    ("Yazılış (Türkçe)", "TR", "TR explicit"),
+    ("Yazılış (İngilizce)", "EN", "EN explicit"),
+]
 
 
 def _task(case: CaseResult) -> str:
@@ -75,7 +83,7 @@ def main() -> None:
     """Print every table as Markdown."""
     if len(sys.argv) != ARGUMENTS:
         sys.exit(__doc__)
-    result, followup = (load_result(Path(p)) for p in sys.argv[1:])
+    result, followup, confirm = (load_result(Path(p)) for p in sys.argv[1:])
     variants = [s.variant for s in result.variant_stats()]
     models = [v.removesuffix(" / TR") for v in variants if v.endswith(" / TR")]
     cases = {v: [c for c in result.cases if c.variant == v] for v in variants}
@@ -113,6 +121,37 @@ def main() -> None:
         chosen = [groups[f"{model} / {s}"] for s in suffixes]
         strict = [_mean_rate(g, lambda c: c.pass_rate) for g in chosen]
         rows.append([model, *strict, *(_mean_rate(g, lenient) for g in chosen), format_p(p)])
+    _table(rows)
+
+    _confirmation(confirm, models)
+
+
+def _confirmation(run: RunResult, models: list[str]) -> None:
+    """The planned tests: one per question pair, averaged over models, so questions are the unit."""
+    rates = {(c.variant, c.case): exact_rate(c) for c in run.cases}
+    questions = list(dict.fromkeys(c.case for c in run.cases))
+    labels = ("TR", "TR explicit", "EN", "EN explicit")
+
+    def average(label: str, question: str) -> Fraction:
+        return sum((rates[f"{m} / {label}", question] for m in models), Fraction()) / len(models)
+
+    print("### Doğrulama: 24 yeni soru\n")
+    rows = [["Model", *labels]]
+    for model in models:
+        scores = [mean(rates[f"{model} / {s}", q] for q in questions) for s in labels]
+        rows.append([model, *(f"{float(s):.0%}" for s in scores)])
+    overall = {s: mean(average(s, q) for q in questions) for s in labels}
+    rows.append(["**Ortalama**", *(f"**{float(overall[s]):.0%}**" for s in labels)])
+    _table(rows)
+
+    raw = []
+    for _, first, second in PLANNED:
+        changes = [average(second, q) - average(first, q) for q in questions]
+        raw.append(min(1.0, 2 * min(sign_flip_p(changes), sign_flip_p([-c for c in changes]))))
+    rows = [["Soru", "Karşılaştırma", "Fark (puan)", "p"]]
+    for (name, first, second), p in zip(PLANNED, holm(raw), strict=True):
+        gain = float(overall[second] - overall[first]) * 100
+        rows.append([name, f"{first} → {second}", f"{gain:+.0f}", format_p(p)])
     _table(rows)
 
 

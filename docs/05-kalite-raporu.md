@@ -18,7 +18,7 @@ Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün m
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **530** | — |
+| Otomatik test sayısı | — | **532** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,7** (birleşik) | ✅ |
 | Mutasyon skoru (domain + application) | ≥ %70 | **%94,6** (1.663 / 1.758 mutant öldürüldü; CI ölçümü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,1) | ✅ |
@@ -61,7 +61,7 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 | Birim | 347 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
 | Özellik tabanlı (Hypothesis) | 6 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 55 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
-| Uçtan uca (CLI) | 62 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
+| Uçtan uca (CLI) | 64 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
 | Mimari | 44 | Katman bağımlılık kuralları (her modül için) |
 | Tarayıcı | 5 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
@@ -147,7 +147,7 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 
 İkinci deneyde kısaltılan bir prompt'un ortalamayı yükselttiği halde bir testi %95'ten %5'e düşürdüğü istatistiksel olarak gösterildi (p < 0,001). Yöntem, 2.000 denemelik simülasyonda değişmeyen prompt için %1,4 yanlış alarm verdi: [06-istatistik.md](06-istatistik.md).
 
-Üçüncü deneyde 7 yerel model 40 Türkçe soruda karşılaştırıldı (2.800 cevap). Araç, ilk sıralardaki modeller arasındaki farkın kanıtlanamadığını gösterdi; cevapların incelenmesi de "İngilizce talimat daha iyi" görünümünün talimatın yazılışından geldiğini ortaya çıkardı: [09-turkce-deney.md](09-turkce-deney.md).
+Üçüncü deneyde 7 yerel model 40 Türkçe soruda karşılaştırıldı (2.800 cevap). Araç, ilk sıralardaki modeller arasındaki farkın kanıtlanamadığını gösterdi. Planı önceden kaydedilen bir doğrulama (3.360 cevap), en büyük kazancın beklenen cevabı açıkça yazmaktan geldiğini gösterdi ve ilk yorumu düzeltti: [09-turkce-deney.md](09-turkce-deney.md).
 
 ## 9. Süreç Kalitesi
 
