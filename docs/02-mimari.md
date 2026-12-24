@@ -71,9 +71,12 @@ src/promptguard/
 ├── __init__.py            # sürüm bilgisi, genel API
 ├── __main__.py            # python -m promptguard
 ├── cli.py                 # Typer uygulaması (arayüz katmanı)
+├── labelling.py           # terminalde insan puanlaması (arayüz katmanı)
 ├── errors.py              # alan hataları ve çıkış kodu eşlemesi
 ├── domain/
 │   ├── models.py          # Pydantic modelleri: Suite, TestCase, AssertionSpec, RunResult
+│   ├── agreement.py       # insan-hakem uyumu: ağırlıklı kappa, bootstrap
+│   ├── calibration.py     # kalibrasyon dosyası, insan puanları, sonuç
 │   ├── statistics.py      # kesin testler, Holm düzeltmesi, Wilson aralığı
 │   ├── ports.py           # LLMProvider, Embedder Protocol tanımları
 │   ├── templating.py      # Jinja2 StrictUndefined ile şablon çözme
@@ -86,6 +89,7 @@ src/promptguard/
 │       └── judge.py       # LLM-as-judge
 ├── application/
 │   ├── runner.py          # SuiteRunner: varyant × test × tekrar, eşzamanlılık
+│   ├── calibrator.py      # hakemi puanlanmış cevaplarda çalıştırır
 │   ├── comparator.py      # baseline karşılaştırma, regresyon tespiti
 │   └── significance.py    # hangi değişiklikler şansla açıklanamaz?
 └── infrastructure/
@@ -97,6 +101,7 @@ src/promptguard/
     │   ├── caching.py     # sağlayıcıyı saran disk önbelleği
     │   └── fake.py        # deterministik test sağlayıcısı
     └── reporters/
+        ├── calibration.py # hakem güvenilirliği tablosu
         ├── console.py     # rich tabloları
         ├── markdown.py    # PR / GitHub iş özeti
         ├── formatting.py  # ortak sayı biçimleri

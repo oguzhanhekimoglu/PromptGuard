@@ -63,6 +63,10 @@ class Assertion(BaseModel, ABC):
         """The assertion's type name as written in suite files."""
         return str(getattr(self, "type", type(self).__name__))
 
+    def template_variables(self) -> set[str]:
+        """Names of the test variables this assertion's own parameters refer to."""
+        return set()
+
     @abstractmethod
     def check(self, ctx: EvalContext) -> Verdict:
         """Judge the output in ``ctx``; must be free of side effects for deterministic types."""

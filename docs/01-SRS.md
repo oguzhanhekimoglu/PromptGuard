@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SRS-001 |
-| Sürüm | 1.2 |
+| Sürüm | 1.3 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Ders | Yazılım Kalitesi |
@@ -15,6 +15,7 @@
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
 | 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
+| 1.3 | 24.12.2026 | FR-47..FR-49 (hakem güvenilirliği) eklendi | Oğuzhan Hekimoğlu |
 | 1.2 | 24.12.2026 | FR-44..FR-46 (istatistiksel regresyon kararı) eklendi | Oğuzhan Hekimoğlu |
 | 1.1 | 24.12.2026 | FR-39..FR-43, NFR-31 ve NFR-32 eklendi; FR-09 ve FR-29 gerçekleştirildi | Oğuzhan Hekimoğlu |
 | 1.0 | 18.12.2026 | NFR-08 otomatik doğrulanabilir hale getirildi, çıkış kodları 4 ve 130 eklendi | Oğuzhan Hekimoğlu |
@@ -211,6 +212,9 @@ flowchart LR
 | FR-44 | `--alpha` verildiğinde yalnızca istatistiksel olarak anlamlı düşüşler regresyon sayılmalı; hiçbir şey değişmediğinde yanlış alarm olasılığı en fazla `alpha` olmalı, anlamlı olmayan değişiklikler **belirsiz** olarak listelenmelidir. | S |
 | FR-45 | Karşılaştırma, her varyantın bütün testler üzerindeki toplam değişimini de test etmeli; sıcaklık 0 ile alınan tekrarları bağımsız kanıt saymamalıdır. | S |
 | FR-46 | Raporlar varyant geçme oranını %95 güven aralığıyla göstermelidir. | S |
+| FR-47 | `promptguard label` komutu, bir insanın model cevaplarını 1-5 arası puanlamasını sağlamalı; her puanı hemen kaydetmeli, kaldığı yerden devam edebilmeli ve hakemin puanını göstermemelidir. | S |
+| FR-48 | `promptguard calibrate` komutu, bir veya daha çok hakem modelin insan puanlarıyla uyumunu (ağırlıklı kappa, güven aralığı, yanlılık, yanlış geçirme/kalma) ölçmeli; uyum eşiğin altındaysa çıkış kodu 1 vermelidir. | S |
+| FR-49 | Hakem kriteri (`rubric`) test değişkenlerini kullanabilmeli; eksik değişken çalıştırmadan önce bildirilmelidir. | S |
 
 ### 3.7 Komut Satırı Arayüzü
 

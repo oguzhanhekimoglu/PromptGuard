@@ -169,6 +169,16 @@ class TestJudge:
         assert request.options["temperature"] == 0
         assert request.messages[0].content == JUDGE_SYSTEM_PROMPT
 
+    @pytest.mark.req("FR-49")
+    def test_rubric_uses_the_test_variables(self, make_ctx: MakeCtx) -> None:
+        services, llm = self._services('{"score": 5, "reason": "r"}')
+        ctx = make_ctx("out", services=services, variables={"question": "Why?"})
+
+        Judge(rubric="Answers: {{ question }}").evaluate(ctx)
+
+        assert "Answers: Why?" in llm.requests[0].messages[1].content
+        assert "\nout\n" in llm.requests[0].messages[1].content
+
     def test_unusable_reply_fails_instead_of_crashing(self, make_ctx: MakeCtx) -> None:
         services, _ = self._services("Great answer!")
 

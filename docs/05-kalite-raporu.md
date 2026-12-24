@@ -6,7 +6,7 @@
 | Sürüm | 1.2 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 24.12.2026 |
-| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı (FR-44..FR-46) |
+| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı ve hakem kalibrasyonu (FR-44..FR-49) |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
 | Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
 
@@ -14,15 +14,15 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 78 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 81 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **435** | — |
-| Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,5** (birleşik) | ✅ |
-| Mutasyon skoru (domain + application) | ≥ %70 | **%93,5** (1.227 / 1.314 mutant öldürüldü) | ✅ |
+| Otomatik test sayısı | — | **481** | — |
+| Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,7** (birleşik) | ✅ |
+| Mutasyon skoru (domain + application) | ≥ %70 | **%93,6** (1.464 / 1.567 mutant öldürüldü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,0) | ✅ |
-| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (33,6)** | ✅ |
+| En düşük bakım yapılabilirlik indeksi | A (≥ 20) | **A (32,4)** | ✅ |
 | mypy `--strict` / ruff ihlali | 0 / 0 | **0 / 0** | ✅ |
 | bandit orta/yüksek bulgu / zafiyetli bağımlılık | 0 / 0 | **0 / 0** | ✅ |
 | Test durumu başına araç ek yükü | < 20 ms | **0,34 ms** | ✅ |
@@ -36,9 +36,9 @@ Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün m
 |---|---|
 | Kaynak kod (src/) | ~3.200 satır, ~2.000 SLOC, 215 fonksiyon/sınıf/metot |
 | Test kodu (tests/) | ~3.500 satır — test kodu üretim koduyla aynı büyüklüktedir |
-| Modüller | 35 Python dosyası |
+| Modüller | 40 Python dosyası |
 | Kontrol (assertion) türleri | 13 |
-| CLI komutları | 5 (`run`, `validate`, `compare`, `init`, `schema`) |
+| CLI komutları | 7 (`run`, `validate`, `compare`, `init`, `schema`, `label`, `calibrate`) |
 
 ## 3. Fonksiyonel Uygunluk
 
@@ -48,9 +48,9 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
-| Fonksiyonel (FR) | 46 | 45 | 1 | — | — |
+| Fonksiyonel (FR) | 49 | 48 | 1 | — | — |
 | Fonksiyonel olmayan (NFR) | 32 | 18 | 14 | — | — |
-| **Toplam** | **78** | **63** | **15** | **0** | **0** |
+| **Toplam** | **81** | **66** | **15** | **0** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -58,12 +58,12 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 
 | Seviye | Test sayısı | Ne doğrular |
 |---|---|---|
-| Birim | 283 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
-| Özellik tabanlı (Hypothesis) | 5 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
+| Birim | 319 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
+| Özellik tabanlı (Hypothesis) | 6 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 55 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
-| Uçtan uca (CLI) | 45 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
+| Uçtan uca (CLI) | 49 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
-| Mimari | 36 | Katman bağımlılık kuralları (her modül için) |
+| Mimari | 41 | Katman bağımlılık kuralları (her modül için) |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
 | Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
 
@@ -75,11 +75,11 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 |---|---|---|
 | Ortalama çevrimsel karmaşıklık | radon cc | **A (3,0)** |
 | En karmaşık fonksiyon | radon cc | 10 (sınırda; `SuiteRunner.run`, `cli.run`) |
-| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `domain/models.py` 33,6 |
-| Statik tip denetimi | mypy --strict | 70 dosya, 0 hata |
+| Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `cli.py` 32,4 |
+| Statik tip denetimi | mypy --strict | 76 dosya, 0 hata |
 | Lint (17 kural grubu, docstring dahil) | ruff | 0 ihlal |
 | Katman ihlali | mimari testler | 0 |
-| Mutasyon skoru | mutmut | %93,5 |
+| Mutasyon skoru | mutmut | %93,6 |
 
 **Geliştirme sırasında kalite araçlarının yakaladıkları** (araçların gerçek değer ürettiğinin kanıtı):
 
@@ -92,7 +92,7 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 
 7. **Rakip incelemesi ve istatistik çalışması**, sabit `seed` kullanıldığında bütün tekrarların aynı örneği ürettiğini ortaya çıkardı; tekrarlar artık farklı ve tekrarlanabilir seed'lerle gönderiliyor.
 
-**İyileştirme alanı:** 1.314 mutanttan 85'i hayatta kaldı, 2'si zaman aşımına uğradı. Bu ölçümden sonra hayatta kalan dört mutantı hedefleyen üç test eklendi.
+**İyileştirme alanı:** 1.567 mutanttan 100'ü hayatta kaldı, 3'ü zaman aşımına uğradı. Bu ölçümden sonra hayatta kalanları hedefleyen dört test daha eklendi.
 
 ## 5. Güvenilirlik
 
@@ -159,7 +159,7 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 
 1. Token toplamları yalnızca test edilen modele aittir; LLM hakeminin tükettiği token'lar rapora dahil değildir.
 2. Kullanılabilirlik (NFR-08) uçtan uca bir onboarding senaryosuyla otomatik doğrulanmaktadır (`init --offline` → `validate` → `run`, kod yazmadan 3 komut); gerçek kullanıcılarla gözlemsel bir deneme yapılmamıştır.
-3. LLM hakeminin kendi doğruluğu için insan etiketli bir kalibrasyon seti oluşturulması planlanmaktadır.
+3. LLM hakeminin kendi doğruluğu için ölçüm aracı ve 40 cevaplık Türkçe set hazırdır ([08](08-hakem-guvenilirligi.md)); insan puanlaması henüz yapılmamıştır.
 4. Hayatta kalan mutantlar bir sonraki sürümde incelenecektir.
 5. Önbellekten gelen yanıtlar ilk ölçülen gecikmeyi taşır; gecikme ölçümü için `--cache` kullanılmamalıdır.
 

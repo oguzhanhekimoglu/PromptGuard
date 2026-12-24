@@ -12,18 +12,29 @@ from rich.console import Console
 from rich.markup import escape
 
 from promptguard import __version__
+from promptguard.application.calibrator import calibrate
 from promptguard.application.comparator import Comparison, compare
 from promptguard.application.runner import SuiteRunner
 from promptguard.domain.models import Suite
 from promptguard.domain.results import CaseResult, RunResult
 from promptguard.errors import ConfigError, ExitCode, PromptGuardError
-from promptguard.infrastructure.loader import load_result, load_suite, save_result, suite_schema
+from promptguard.infrastructure.loader import (
+    load_calibration,
+    load_labels,
+    load_result,
+    load_suite,
+    save_calibration,
+    save_labels,
+    save_result,
+    suite_schema,
+)
 from promptguard.infrastructure.providers import (
     CachingProvider,
     FullProvider,
     create_provider,
     with_cache,
 )
+from promptguard.infrastructure.reporters.calibration import print_calibration
 from promptguard.infrastructure.reporters.console import (
     print_case_progress,
     print_comparison,
@@ -32,6 +43,7 @@ from promptguard.infrastructure.reporters.console import (
 from promptguard.infrastructure.reporters.html import write_html
 from promptguard.infrastructure.reporters.junit import write_junit
 from promptguard.infrastructure.reporters.markdown import write_markdown
+from promptguard.labelling import label_items
 
 app = typer.Typer(
     name="promptguard",
@@ -283,6 +295,79 @@ def compare_command(
         )
     print_comparison(out, comparison)
     if comparison.has_regressions:
+        raise typer.Exit(ExitCode.FAILED)
+
+
+CalibrationArg = Annotated[
+    Path, typer.Argument(help="Calibration file with answers to score.", dir_okay=False)
+]
+LabelsOption = Annotated[
+    Path | None,
+    typer.Option("--labels", help="Human scores; default: next to FILE, ending in .labels.yaml."),
+]
+
+
+def _labels_path(dataset: Path, labels: Path | None) -> Path:
+    return labels or dataset.with_suffix(".labels.yaml")
+
+
+@app.command()
+def label(dataset_path: CalibrationArg, labels_path: LabelsOption = None) -> None:
+    """Score answers yourself, to measure a judge model against (FR-47)."""
+    with _user_errors():
+        dataset = load_calibration(dataset_path)
+        target = _labels_path(dataset_path, labels_path)
+        labels = label_items(
+            out,
+            dataset,
+            load_labels(target),
+            ask=lambda: str(typer.prompt("Score")),
+            save=lambda scores: save_labels(scores, target),
+        )
+        scored = sum(item.id in labels.scores for item in dataset.items)
+    out.print(f"[green]Scored[/] {scored} of {len(dataset.items)} ({escape(str(target))})")
+
+
+@app.command(name="calibrate")
+def calibrate_command(
+    dataset_path: CalibrationArg,
+    labels_path: LabelsOption = None,
+    model: Annotated[
+        list[str] | None,
+        typer.Option("--model", "-m", help="Judge model to measure; repeat to compare several."),
+    ] = None,
+    min_kappa: Annotated[
+        float, typer.Option(min=-1, max=1, help="Fail if a judge agrees less than this.")
+    ] = 0.6,
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Save all scores as JSON.")
+    ] = None,
+    concurrency: Annotated[
+        int, typer.Option("--concurrency", "-j", min=1, max=32, help="Parallel requests.")
+    ] = 1,
+) -> None:
+    """Measure how well judge models agree with your own scores (FR-48)."""
+    with _user_errors():
+        dataset = load_calibration(dataset_path)
+        labels = load_labels(_labels_path(dataset_path, labels_path))
+        if not any(item.id in labels.scores for item in dataset.items):
+            raise ConfigError(
+                "No human scores yet.", hint=f"Run `promptguard label {dataset_path}` first."
+            )
+        models = list(dict.fromkeys(model or [dataset.judge.model]))
+        provider = create_provider(dataset.provider)
+        provider.check_models(models)
+        results = []
+        for name in models:
+            out.print(f"[dim]Asking {escape(name)} ...[/]")
+            results.append(
+                calibrate(dataset, labels, provider, model=name, concurrency=concurrency)
+            )
+        if output is not None:
+            save_calibration(results, output)
+            out.print(f"[dim]Wrote {escape(str(output))}[/]")
+    print_calibration(out, results, min_kappa=min_kappa)
+    if not all(r.reaches(min_kappa) for r in results):
         raise typer.Exit(ExitCode.FAILED)
 
 

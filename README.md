@@ -78,6 +78,19 @@ The price is that small drops need more cases or repeats to be proven; PromptGua
 `inconclusive` and says when `repeat` is too low. Method and limits:
 [docs/06-istatistik.md](docs/06-istatistik.md) (Turkish).
 
+## Can you trust the judge?
+
+A `judge` assertion lets one model grade another. Before relying on it, measure it against yourself:
+
+```console
+promptguard label examples/judge-calibration/answers.yaml       # you score the answers, blind
+promptguard calibrate examples/judge-calibration/answers.yaml -m llama3.1:8b -m gemma3:12b
+```
+
+`calibrate` reports the weighted kappa with a confidence interval, whether the judge is too generous,
+and how many bad answers it would let through. It exits with `1` if agreement is below `--min-kappa`.
+Method: [docs/08-hakem-guvenilirligi.md](docs/08-hakem-guvenilirligi.md) (Turkish).
+
 ## Quick start
 
 Requires Python ≥ 3.11, [uv](https://docs.astral.sh/uv/) and a running Ollama.
@@ -184,7 +197,7 @@ provider:
 | `json_schema` | JSON conforms to a JSON Schema (draft 2020-12) | `schema` |
 | `latency` | response time ≤ limit | `max_ms` |
 | `similar` | embedding cosine similarity ≥ threshold | `value`, `threshold` (0.8) |
-| `judge` | judge model scores the output ≥ `min_score` on a 1–5 rubric | `rubric`, `min_score` (4) |
+| `judge` | judge model scores the output ≥ `min_score` on a 1–5 rubric, which may use `{{ vars }}` | `rubric`, `min_score` (4) |
 
 Every assertion accepts `not: true` to invert it. New types are one class plus `@register`.
 
@@ -195,6 +208,8 @@ Every assertion accepts `not: true` to invert it. New types are one class plus `
 | `promptguard run [SUITE] [-o result.json] [--html F] [--junit F] [-b baseline.json] [--tolerance 0.34] [--alpha 0.05] [--markdown F] [-t TAG] [-k NAME] [-j N] [--cache]` | run and report |
 | `promptguard validate [SUITE]` | check a suite without calling a model |
 | `promptguard compare BASELINE CURRENT [--tolerance X] [--alpha X]` | diff two saved runs |
+| `promptguard label FILE` | score answers yourself for `calibrate` |
+| `promptguard calibrate FILE [-m MODEL]... [--min-kappa 0.6] [-o F]` | measure judge models against your scores |
 | `promptguard schema [-o FILE]` | JSON Schema of suite files for editors |
 | `promptguard init [PATH] [--force] [--offline]` | create an example suite (`--offline` runs without Ollama) |
 
@@ -254,11 +269,11 @@ afterthought. Course documents are in Turkish under [`docs/`](docs/); the
 
 | Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 46 functional, 32 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 49 functional, 32 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
 | Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
 | Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
 | Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |
-| Tests | 430+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, security, performance, live Ollama | CI |
+| Tests | 470+ unit, property-based (Hypothesis), integration (respx), end-to-end CLI, security, performance, live Ollama | CI |
 | Coverage | line + branch | ≥ 85 % (currently 99 %) |
 | Mutation testing | mutmut on domain + application | ≥ 70 % (currently 93 %) |
 | Static analysis | ruff (incl. bandit rules, docstrings, complexity), mypy `--strict`, radon | 0 issues, CC ≤ 10, MI grade A |

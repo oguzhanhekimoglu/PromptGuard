@@ -170,6 +170,7 @@ class Suite(_Strict):
             *self._duplicate_names(),
             *self._missing_services(),
             *self._missing_variables(),
+            *self._missing_rubric_variables(),
         ]
         if problems:
             raise ValueError("; ".join(problems))
@@ -228,6 +229,15 @@ class Suite(_Strict):
                         f"{prompt_name!r}: {', '.join(sorted(missing))}"
                     )
         return problems
+
+    def _missing_rubric_variables(self) -> list[str]:
+        return [
+            f"tests[{i}] ({case.name!r}) is missing vars for assert[{n}]: "
+            f"{', '.join(sorted(missing))}"
+            for i, case in enumerate(self.tests)
+            for n, assertion in enumerate(case.assertions)
+            if (missing := assertion.template_variables() - set(case.vars))
+        ]
 
     def effective_variants(self) -> list[Variant]:
         """The variants to run; a single default-model variant when none are listed."""

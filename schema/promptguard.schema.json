@@ -341,7 +341,7 @@
     },
     "Judge": {
       "additionalProperties": false,
-      "description": "A judge model scores the output against ``rubric``; passes if score \u2265 ``min_score``.",
+      "description": "A judge model scores the output against ``rubric``; passes if score \u2265 ``min_score``.\n\nThe rubric may use the test's variables, e.g. ``{{ question }}``. The judge sees only the rubric\nand the output, so it needs them to tell whether a question was answered (FR-49).",
       "properties": {
         "not": {
           "default": false,

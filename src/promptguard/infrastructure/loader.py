@@ -3,15 +3,19 @@
 import json
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import yaml
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
+from promptguard.domain.calibration import CalibrationResult, CalibrationSet, Labels
 from promptguard.domain.models import Suite
 from promptguard.domain.results import RESULT_SCHEMA_VERSION, RunResult
 from promptguard.errors import ConfigError
 
+M = TypeVar("M", bound=BaseModel)
+
+_SUITE_HINT = "Run `promptguard init` to create an example suite."
 _VALUE_ERROR_PREFIX = "Value error, "
 
 
@@ -86,6 +90,13 @@ def parse_suite(text: str, *, source: str = "<string>", base_dir: Path | None = 
     Raises:
         ConfigError: The YAML is malformed or does not describe a valid suite.
     """
+    data = _parse_yaml(text, source, kind="suite", hint=_SUITE_HINT)
+    if base_dir is not None:
+        _resolve_prompt_files(data, base_dir)
+    return _validate(Suite, data, source, kind="suite")
+
+
+def _parse_yaml(text: str, source: str, *, kind: str, hint: str | None = None) -> dict[str, Any]:
     try:
         data: Any = yaml.safe_load(text)
     except yaml.YAMLError as exc:
@@ -95,17 +106,18 @@ def parse_suite(text: str, *, source: str = "<string>", base_dir: Path | None = 
         raise ConfigError(f"{source}: invalid YAML{where}: {problem}") from exc
     if not isinstance(data, dict):
         raise ConfigError(
-            f"{source}: a suite must be a YAML mapping, got {type(data).__name__}",
-            hint="Run `promptguard init` to create an example suite.",
+            f"{source}: a {kind} must be a YAML mapping, got {type(data).__name__}", hint=hint
         )
-    if base_dir is not None:
-        _resolve_prompt_files(data, base_dir)
+    return data
+
+
+def _validate(model: type[M], data: dict[str, Any], source: str, *, kind: str) -> M:
     try:
-        return Suite.model_validate(data)
+        return model.model_validate(data)
     except ValidationError as exc:
         issues = _issues(exc)
         raise ConfigError(
-            f"{source}: invalid suite ({len(issues)} problem{'s' * (len(issues) != 1)})",
+            f"{source}: invalid {kind} ({len(issues)} problem{'s' * (len(issues) != 1)})",
             issues=issues,
         ) from exc
 
@@ -117,6 +129,49 @@ def load_suite(path: Path) -> Suite:
         ConfigError: The file cannot be read or is invalid.
     """
     return parse_suite(_read_text(path), source=str(path), base_dir=path.parent)
+
+
+def load_calibration(path: Path) -> CalibrationSet:
+    """Read and validate a calibration file (FR-47).
+
+    Raises:
+        ConfigError: The file cannot be read or is invalid.
+    """
+    data = _parse_yaml(_read_text(path), str(path), kind="calibration file")
+    return _validate(CalibrationSet, data, str(path), kind="calibration file")
+
+
+def load_labels(path: Path) -> Labels:
+    """Read human scores; a file that does not exist yet means no scores.
+
+    Raises:
+        ConfigError: The file cannot be read or is invalid.
+    """
+    if not path.exists():
+        return Labels()
+    data = _parse_yaml(_read_text(path), str(path), kind="labels file")
+    return _validate(Labels, data, str(path), kind="labels file")
+
+
+def save_labels(labels: Labels, path: Path) -> None:
+    """Write human scores atomically, so an interruption cannot destroy earlier ones."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = yaml.safe_dump(
+        {"version": labels.version, "scores": dict(sorted(labels.scores.items()))},
+        sort_keys=False,
+        allow_unicode=True,
+    )
+    partial = path.with_name(path.name + ".tmp")
+    partial.write_text(text, encoding="utf-8", newline="\n")
+    partial.replace(path)
+
+
+def save_calibration(results: Sequence[CalibrationResult], path: Path) -> None:
+    """Write the scores and agreement figures of every judge as JSON."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = [result.model_dump(mode="json") for result in results]
+    text = json.dumps(data, indent=2, ensure_ascii=False)
+    path.write_text(text + "\n", encoding="utf-8", newline="\n")
 
 
 def suite_schema() -> str:

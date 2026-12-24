@@ -16,7 +16,8 @@ from pydantic import Field
 
 from promptguard.domain.assertions.base import Assertion, EvalContext, Verdict, register
 from promptguard.domain.assertions.structured import extract_json
-from promptguard.domain.ports import GenerationRequest, Message
+from promptguard.domain.ports import GenerationRequest, LLMProvider, Message
+from promptguard.domain.templating import render, required_variables
 
 MIN_SCORE, MAX_SCORE = 1, 5
 
@@ -69,9 +70,29 @@ def parse_judgement(text: str) -> tuple[int, str]:
     return int(score), reason
 
 
+def ask_judge(llm: LLMProvider, model: str, rubric: str, output: str) -> tuple[int, str]:
+    """Let ``model`` score ``output``; returns ``(score, reason)``.
+
+    Raises:
+        ValueError: The reply contains no valid score.
+        ProviderError: The request failed.
+    """
+    request = GenerationRequest(
+        model=model,
+        messages=build_judge_messages(rubric, output),
+        options={"temperature": 0},
+        cacheable=False,  # the prompt contains a fresh random token every time
+    )
+    return parse_judgement(llm.generate(request).text)
+
+
 @register
 class Judge(Assertion):
-    """A judge model scores the output against ``rubric``; passes if score ≥ ``min_score``."""
+    """A judge model scores the output against ``rubric``; passes if score ≥ ``min_score``.
+
+    The rubric may use the test's variables, e.g. ``{{ question }}``. The judge sees only the rubric
+    and the output, so it needs them to tell whether a question was answered (FR-49).
+    """
 
     type: Literal["judge"] = "judge"
     rubric: str = Field(min_length=1)
@@ -79,20 +100,18 @@ class Judge(Assertion):
 
     requires_judge: ClassVar[bool] = True
 
+    def template_variables(self) -> set[str]:
+        """Variables used in the rubric."""
+        return required_variables(self.rubric)
+
     def check(self, ctx: EvalContext) -> Verdict:
         """Ask the judge model and compare its score with ``min_score``."""
         services = ctx.services
         if services.llm is None or services.judge_model is None:
             raise RuntimeError("the `judge` assertion needs a judge model (`judge:` in the suite)")
-        request = GenerationRequest(
-            model=services.judge_model,
-            messages=build_judge_messages(self.rubric, ctx.output),
-            options={"temperature": 0},
-            cacheable=False,  # the prompt contains a fresh random token every time
-        )
-        reply = services.llm.generate(request)
+        rubric = render(self.rubric, ctx.variables)
         try:
-            score, reason = parse_judgement(reply.text)
+            score, reason = ask_judge(services.llm, services.judge_model, rubric, ctx.output)
         except ValueError as exc:
             return Verdict(False, f"unusable judge reply: {exc}")
         return Verdict(

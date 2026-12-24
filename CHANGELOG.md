@@ -12,10 +12,18 @@ adheres to [Semantic Versioning](https://semver.org/).
   that chance cannot explain fail the build, per case (Fisher's exact test) and per variant (paired
   permutation test), corrected for multiple testing. Everything else is shown as `inconclusive`.
 - Warnings when a run has too few repeats to prove anything.
+- **Judge calibration:** `promptguard label` lets a person score answers, `promptguard calibrate`
+  measures how well judge models agree (weighted kappa with confidence interval, bias, wrong passes).
+- Judge rubrics can use test variables such as `{{ question }}`, so the judge knows what was asked.
+- `examples/judge-calibration`: 40 Turkish support answers of mixed quality.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.
 - `examples/prompt-regression`, `scripts/simulate_gate.py`, and documents on the method and on
   related tools.
+
+### Changed
+
+- Rubrics are now templates. A rubric that contains literal `{{` or `{%` must escape it.
 
 ### Fixed
 

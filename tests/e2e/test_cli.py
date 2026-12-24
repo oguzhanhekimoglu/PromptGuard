@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 from promptguard import __version__
 from promptguard.cli import _version_callback, app
 from promptguard.errors import ExitCode
+from promptguard.infrastructure.loader import load_calibration
 
 runner = CliRunner()
 
@@ -330,6 +331,70 @@ class TestCompare:
         result = runner.invoke(app, ["compare", str(good), str(bad), "--tolerance", "2"])
 
         assert result.exit_code == ExitCode.USAGE
+
+
+CALIBRATION = """
+provider:
+  type: fake
+  responses: { "good answer": '{"score": 5}', "bad answer": '{"score": 1}' }
+judge: { model: fake }
+rubric: "Question: {{ question }}"
+items:
+  - { id: a, vars: { question: one }, output: good answer }
+  - { id: b, vars: { question: two }, output: bad answer }
+"""
+
+
+class TestCalibration:
+    @pytest.fixture
+    def dataset(self, tmp_path: Path) -> Path:
+        return _write(tmp_path / "set.yaml", CALIBRATION)
+
+    def _label(self, dataset: Path, keys: dict[str, str]) -> None:
+        """Score by question, because the display order is mixed."""
+        first = runner.invoke(app, ["label", str(dataset)], input="q\n").stdout
+        order = ["a", "b"] if "Question: one" in first else ["b", "a"]
+        result = runner.invoke(
+            app, ["label", str(dataset)], input="".join(f"{keys[i]}\n" for i in order)
+        )
+        assert result.exit_code == ExitCode.OK
+        assert "Scored 2 of 2" in result.stdout
+
+    @pytest.mark.req("FR-47")
+    @pytest.mark.req("FR-48")
+    def test_label_then_calibrate(self, dataset: Path, tmp_path: Path) -> None:
+        self._label(dataset, {"a": "5", "b": "1"})
+        report = tmp_path / "out" / "calibration.json"
+
+        result = runner.invoke(app, ["calibrate", str(dataset), "-o", str(report)])
+
+        assert result.exit_code == ExitCode.OK
+        assert (tmp_path / "set.labels.yaml").exists()
+        [data] = json.loads(report.read_text(encoding="utf-8"))
+        assert data["agreement"]["kappa"] == 1
+
+    @pytest.mark.req("FR-48")
+    def test_untrustworthy_judge_exits_one(self, dataset: Path) -> None:
+        self._label(dataset, {"a": "1", "b": "5"})
+
+        result = runner.invoke(app, ["calibrate", str(dataset), "-m", "x", "-m", "y"])
+
+        assert result.exit_code == ExitCode.FAILED
+        assert result.stdout.count("LOW") == 2
+
+    @pytest.mark.req("FR-48")
+    def test_calibrate_without_scores_explains_what_to_do(self, dataset: Path) -> None:
+        result = runner.invoke(app, ["calibrate", str(dataset)])
+
+        assert result.exit_code == ExitCode.USAGE
+        assert "promptguard label" in result.stderr
+
+    @pytest.mark.req("FR-47")
+    def test_published_calibration_set_is_valid(self) -> None:
+        path = ROOT / "examples" / "judge-calibration" / "answers.yaml"
+        dataset = load_calibration(path)
+        assert len(dataset.items) == 40
+        assert "Müşterinin sorusu: " in dataset.rubric_for(dataset.items[0])
 
 
 @pytest.mark.req("FR-38")

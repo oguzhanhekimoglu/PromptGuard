@@ -24,7 +24,7 @@
 | FR-17 | Yapısal kontroller: is_json (geçerli JSON) ve json_schema (JSON Schem… | M | 24 | `test_json_is_found_inside_prose[List: [1, 2] done-expected1]`, `test_json_is_found_inside_prose[Sure: {"a": [1]} Bye-expected0]` (+22) | ✅ |
 | FR-18 | Performans kontrolü: latency — yanıt süresi belirtilen milisaniyeyi a… | S | 4 | `TestLatency::test_boundaries[1000.0-True]`, `TestLatency::test_boundaries[1001.0-False]` (+2) | ✅ |
 | FR-19 | Anlamsal benzerlik: similar — çıktı ile beklenen metin arasındaki emb… | M | 12 | `test_embed`, `test_embeddings_rank_paraphrase_higher` (+10) | ✅ |
-| FR-20 | LLM-as-judge: judge — hakem model, çıktıyı verilen rubriğe göre 1–5 a… | M | 19 | `TestJudge::test_acceptance_low_score_shows_score_and_reason`, `TestJudge::test_missing_judge_is_an_error` (+17) | ✅ |
+| FR-20 | LLM-as-judge: judge — hakem model, çıktıyı verilen rubriğe göre 1–5 a… | M | 20 | `TestJudge::test_acceptance_low_score_shows_score_and_reason`, `TestJudge::test_missing_judge_is_an_error` (+18) | ✅ |
 | FR-21 | Her kontrol not ile tersine çevrilebilmelidir (ör. not: true). | C | 1 | `test_not_inverts_result_and_reason` | ✅ |
 | FR-22 | Her kontrol sonucu; geçti/kaldı bilgisini, varsa sayısal skoru ve ins… | M | 6 | `TestReasons::test_clip_keeps_the_limit`, `TestReasons::test_failure_reasons_describe_the_first_failing_attempt` (+4) | ✅ |
 | FR-23 | Yeni kontrol türleri, bir kayıt (registry) mekanizması ile mevcut kod… | S | 4 | `test_all_built_in_types_registered`, `test_name_clash_is_rejected` (+2) | ✅ |
@@ -51,6 +51,9 @@
 | FR-44 | --alpha verildiğinde yalnızca istatistiksel olarak anlamlı düşüşler r… | S | 22 | `TestCompare::test_alpha_fails_on_a_proven_regression`, `TestCompare::test_alpha_ignores_changes_that_may_be_chance` (+20) | ✅ |
 | FR-45 | Karşılaştırma, her varyantın bütün testler üzerindeki toplam değişimi… | S | 15 | `TestSignificance::test_console`, `TestSignificance::test_html` (+13) | ✅ |
 | FR-46 | Raporlar varyant geçme oranını %95 güven aralığıyla göstermelidir. | S | 8 | `TestWilson::test_higher_confidence_is_wider`, `TestWilson::test_impossible_counts[-1-3]` (+6) | ✅ |
+| FR-47 | promptguard label komutu, bir insanın model cevaplarını 1-5 arası pua… | S | 18 | `TestCalibration::test_label_then_calibrate`, `TestCalibration::test_published_calibration_set_is_valid` (+16) | ✅ |
+| FR-48 | promptguard calibrate komutu, bir veya daha çok hakem modelin insan p… | S | 21 | `TestCalibration::test_calibrate_without_scores_explains_what_to_do`, `TestCalibration::test_label_then_calibrate` (+19) | ✅ |
+| FR-49 | Hakem kriteri (rubric) test değişkenlerini kullanabilmeli; eksik deği… | S | 3 | `TestRubricVariables::test_missing_variable_is_found_before_the_run`, `TestRubricVariables::test_valid_suite` (+1) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
 | NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 2 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
@@ -77,11 +80,11 @@
 | NFR-24 | Statik tip denetimi (mypy --strict) | 0 hata | 0 | mypy --strict (CI `typecheck` job) | ✅ (araç) |
 | NFR-25 | Lint ve biçimlendirme (ruff) | 0 ihlal | 0 | ruff check + ruff format (CI `lint` job) | ✅ (araç) |
 | NFR-26 | Tüm genel (public) API'ler docstring içermelidir. | %100 | 0 | ruff pydocstyle rules (CI `lint` job) | ✅ (araç) |
-| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 35 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.comparator]` (+33) | ✅ |
+| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 40 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.calibrator]` (+38) | ✅ |
 | NFR-28 | Windows, Linux ve macOS üzerinde çalışmalıdır. | 3 işletim sistemi | 0 | CI matrix: ubuntu / windows / macos | ✅ (araç) |
 | NFR-29 | Python 3.11, 3.12 ve 3.13 sürümlerini desteklemelidir. | 3 sürüm | 0 | CI matrix: Python 3.11 / 3.12 / 3.13 | ✅ (araç) |
 | NFR-30 | pip install / uv tool install ile tek komutta kurulabilmeli; ayrıca D… | — | 0 | CI `package` job (wheel install + Docker image) | ✅ (araç) |
 | NFR-31 | API anahtarları suite dosyasına yazılmamalı, yalnızca ortam değişkeni… | 0 ihlal | 5 | `TestApiKey::test_a_pasted_key_is_not_a_variable_name`, `TestApiKey::test_key_is_read_from_the_environment` (+3) | ✅ |
 | NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path t… | 0 ihlal | 2 | `test_files_outside_the_suite_folder_are_refused[False]`, `test_files_outside_the_suite_folder_are_refused[True]` | ✅ |
 
-**Kapsanan gereksinim:** 78 / 78
+**Kapsanan gereksinim:** 81 / 81
