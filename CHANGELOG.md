@@ -56,6 +56,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Failed requests, such as timeouts, counted as wrong answers in `compare`, `rank`, the panel and the
+  robustness table, so a busy server could "prove" a regression. They still fail the run, but are no longer
+  evidence against the model.
 - A fixed `seed` made every repeat of a case the same sample. Repeats now use `seed`, `seed + 1`, ...
   Results stay reproducible, but may differ from runs made with 0.2.0.
 

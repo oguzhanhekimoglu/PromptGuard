@@ -101,7 +101,7 @@ def test_rejects_variants_without_a_shared_case() -> None:
     run = _run({"a": [5]})
     run.cases.append(_case("b", "other", 5))
 
-    with pytest.raises(ValueError, match=r"^the variants have no test case in common$"):
+    with pytest.raises(ValueError, match=r"^the variants have no answered test case in common$"):
         rank(run)
 
 

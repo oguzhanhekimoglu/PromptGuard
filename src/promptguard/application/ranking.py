@@ -31,6 +31,8 @@ class Ranking:
     cases: int
     variants: tuple[RankedVariant, ...]
     p_values: Mapping[frozenset[str], float]
+    unanswered: int = 0
+    """Attempts left out because they ended in an error (FR-62)."""
 
 
 def rank(
@@ -52,7 +54,7 @@ def rank(
     table = _cases_by_variant(result, variants)
     shared = set.intersection(*(set(cases) for cases in table.values()))
     if not shared:
-        raise ValueError("the variants have no test case in common")
+        raise ValueError("the variants have no answered test case in common")
     questions = {
         name: rates_by_question(cases[c] for c in sorted(shared)) for name, cases in table.items()
     }
@@ -65,7 +67,11 @@ def rank(
     for name in order[1:]:
         p_value = p_values[frozenset((order[0], name))]
         ranked.append(RankedVariant(name, float(rates[name]), p_value, behind=p_value <= alpha))
-    return Ranking(alpha, len(shared), tuple(ranked), p_values)
+    return Ranking(alpha, len(shared), tuple(ranked), p_values, _unanswered(result, table))
+
+
+def _unanswered(result: RunResult, variants: Collection[str]) -> int:
+    return sum(c.unanswered for c in result.cases if c.variant in variants)
 
 
 def _cases_by_variant(
@@ -74,7 +80,9 @@ def _cases_by_variant(
     table: dict[str, dict[str, CaseResult]] = {}
     for case in result.cases:
         if not variants or case.variant in variants:
-            table.setdefault(case.variant, {})[case.case] = case
+            answered = table.setdefault(case.variant, {})
+            if case.measured_rate is not None:
+                answered[case.case] = case
     unknown = sorted(set(variants or ()) - set(table))
     if unknown:
         raise ValueError(f"not in this run: {', '.join(unknown)}")

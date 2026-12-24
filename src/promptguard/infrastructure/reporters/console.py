@@ -34,6 +34,7 @@ CHANGE_STYLE = {
     "regression": "bold red",
     "improvement": "green",
     "edited": "yellow",
+    "error": "bold yellow",
     "new": "cyan",
     "removed": "magenta",
     "inconclusive": "yellow",
@@ -207,6 +208,11 @@ def print_ranking(console: Console, ranking: Ranking) -> None:
         f"[dim]p: paired permutation test, adjusted for all {len(ranking.p_values)} pair(s); "
         f"{ranking.alpha:g} or less counts as a real difference.[/]"
     )
+    if ranking.unanswered:
+        console.print(
+            f"[yellow]warning:[/] {ranking.unanswered} attempt(s) ended in an error "
+            "and were left out"
+        )
 
 
 def print_plan(console: Console, rows: Sequence[PlanRow], *, current: int) -> None:

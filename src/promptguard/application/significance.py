@@ -15,7 +15,7 @@ from promptguard.domain.results import CaseResult
 from promptguard.domain.statistics import fisher_drop_p, holm, repeats_needed, sign_flip_p
 
 Change = Literal[
-    "regression", "improvement", "unchanged", "inconclusive", "edited", "new", "removed"
+    "regression", "improvement", "unchanged", "inconclusive", "edited", "error", "new", "removed"
 ]
 Pair = tuple[CaseResult, CaseResult]
 """The same case in the baseline and in the current run."""
@@ -69,7 +69,7 @@ def case_p_values(pairs: list[Pair]) -> dict[str, float]:
     adjusted = _directed_p_values(
         [fisher_drop_p(old.sample(), new.sample()) for old, new in sampled],
         [fisher_drop_p(new.sample(), old.sample()) for old, new in sampled],
-        [new.pass_rate - old.pass_rate for old, new in sampled],
+        [float(exact_rate(new) - exact_rate(old)) for old, new in sampled],
     )
     return {new.key: p for (_, new), p in zip(sampled, adjusted, strict=True)}
 
@@ -121,7 +121,7 @@ def _sampled(pairs: list[Pair]) -> list[Pair]:
 
 
 def exact_rate(case: CaseResult) -> Fraction:
-    """Pass rate without rounding, so that equal sums compare as equal."""
+    """Pass rate of the answers without rounding, so that equal sums compare as equal."""
     passed, total = case.sample()
     return Fraction(passed, max(1, total))
 
@@ -143,7 +143,7 @@ def evidence_warnings(pairs: list[Pair], alpha: float) -> list[str]:
                 f"repeat: {fewest} is too low to prove that a single case got worse; "
                 f"use repeat: {needed} or more in both runs"
             )
-    if any(old.sample()[1] != new.sample()[1] for old, new in pairs):
+    if any(len(old.attempts) != len(new.attempts) for old, new in pairs):
         warnings.append(
             "the runs use different repeat counts; per-variant p-values are approximate"
         )

@@ -259,9 +259,10 @@ class TestMarkdown:
         assert "> Warning: the baseline run was interrupted" in text
 
     def test_no_changes_and_interruption_are_stated(self, result: RunResult) -> None:
-        partial = result.model_copy(update={"interrupted": True})
+        answered = [c for c in result.cases if c.status != "error"]
+        partial = result.model_copy(update={"interrupted": True, "cases": answered})
 
-        text = to_markdown(partial, compare(result, result))
+        text = to_markdown(partial, compare(partial, partial))
 
         assert "No changes against the baseline." in text
         assert "results are partial" in text

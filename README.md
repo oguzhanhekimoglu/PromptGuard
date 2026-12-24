@@ -215,7 +215,7 @@ afterthought. Course documents are in Turkish under [`docs/`](docs/); the
 
 | Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 61 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 62 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
 | Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
 | Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
 | Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |

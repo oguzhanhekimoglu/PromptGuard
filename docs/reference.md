@@ -179,7 +179,12 @@ promptguard run --baseline baselines/main.json --alpha 0.05           # on every
 Cases are matched by variant and name. A pass rate only measures the model while the test stays the same, so
 a case whose variables, `history`, checks or judge model were edited is shown as `edited`: it still has to
 reach its `pass_threshold`, but it takes no part in the comparison until you record a new baseline. Changing
-the prompt, the model or its options is what a comparison is for and is always compared. Results saved by
+the prompt, the model or its options is what a comparison is for and is always compared. A busy server does not make a model worse: attempts that ended in an error fail the run, but only answered
+attempts are compared, and a warning says how many were left out. If a new model causes the errors, for example
+because it is too slow for `timeout_s`, the comparison therefore does not show it; the run itself does. A case
+without a single answer is shown as `error`. `rank` works the same way.
+
+Edited tests are recognised by hashes stored in the result. Results saved by
 version 0.2.0 or older do not contain this information.
 
 ## Providers

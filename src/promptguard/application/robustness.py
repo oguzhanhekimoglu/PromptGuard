@@ -47,7 +47,9 @@ def _pairs(result: RunResult) -> dict[tuple[str, str], list[tuple[CaseResult, Ca
     groups: dict[tuple[str, str], list[tuple[CaseResult, CaseResult]]] = {}
     for case in result.cases:
         original = originals.get((case.variant, case.question))
-        if case.variation is not None and original is not None:
+        if case.variation is None or original is None:
+            continue
+        if case.measured_rate is not None and original.measured_rate is not None:
             groups.setdefault((case.variant, case.variation), []).append((original, case))
     return groups
 

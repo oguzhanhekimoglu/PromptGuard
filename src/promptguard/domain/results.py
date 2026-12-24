@@ -110,8 +110,23 @@ class CaseResult(_Frozen):
         return sum(latencies) / len(latencies) if latencies else None
 
     def sample(self) -> tuple[int, int]:
-        """``(passed, total)`` attempts."""
-        return sum(a.passed for a in self.attempts), len(self.attempts)
+        """``(passed, answered)`` attempts: what is known about the model (FR-62).
+
+        An attempt that ended in an error, such as a timeout, fails the run but says nothing about
+        the quality of the answers.
+        """
+        return sum(a.passed for a in self.attempts), len(self.attempts) - self.unanswered
+
+    @property
+    def unanswered(self) -> int:
+        """Attempts that ended in an error."""
+        return sum(a.error is not None for a in self.attempts)
+
+    @property
+    def measured_rate(self) -> float | None:
+        """Pass rate of the attempts that were answered and checked; None if there are none."""
+        passed, answered = self.sample()
+        return passed / answered if answered else None
 
     def failure_reasons(self) -> list[str]:
         """Why the first failing attempt failed, one line per failed assertion or error."""
@@ -191,7 +206,7 @@ class VariantStats(_Frozen):
     total: int
     passed: int
     mean_rate: float
-    """Mean pass rate of the questions, whatever the pass threshold.
+    """Mean pass rate of the questions over all checked answers, whatever the pass threshold.
 
     A case and its variations count as one question, as in comparisons and rankings.
     """
@@ -230,7 +245,10 @@ class VariantStats(_Frozen):
 def _mean_rate(cases: Sequence[CaseResult]) -> float:
     questions: dict[str, list[float]] = {}
     for case in cases:
-        questions.setdefault(case.question, []).append(case.pass_rate)
+        if case.measured_rate is not None:
+            questions.setdefault(case.question, []).append(case.measured_rate)
+    if not questions:
+        return 0.0
     return sum(sum(rates) / len(rates) for rates in questions.values()) / len(questions)
 
 
