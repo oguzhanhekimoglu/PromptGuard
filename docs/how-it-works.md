@@ -28,6 +28,8 @@ With `--alpha 0.05`, two questions are asked:
   alarm in a comparison is at most `alpha`.
 - **Copies are not evidence.** Repeats at temperature 0 are the same answer again, so they do not count for a
   single case. A question and its `vary` copies count once in the test of the whole variant.
+- **An edited test is not evidence.** If a case's inputs or checks changed since the baseline, its pass rate
+  means something else now, so it is listed as `edited` and left out.
 - **Not proven is not the same as fine.** Changes that could be chance are listed as `inconclusive`, and the
   report says when `repeat` is too low to prove anything.
 

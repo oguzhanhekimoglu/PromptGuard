@@ -36,6 +36,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `examples/prompt-injection` (a starter set of 16 attacks) and `examples/tool-calls`. Measured on four local
   models: a hardened prompt cut leaks to about a third, but stopped them on none.
 - `docs/how-it-works.md`: the statistics and design in English.
+- Comparisons recognise tests that were edited since the baseline and show them as `edited`, instead of
+  blaming the model for a changed expectation.
 - Reports show the tokens spent by the judge model, apart from those of the tested models.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.

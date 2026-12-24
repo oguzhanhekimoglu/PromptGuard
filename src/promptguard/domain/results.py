@@ -72,6 +72,8 @@ class CaseResult(_Frozen):
     """For a variation: how the input was rewritten."""
     deterministic: bool = False
     """Sampled at temperature 0, so repeats are copies and count as one observation (FR-45)."""
+    fingerprint: dict[str, str] = Field(default_factory=dict)
+    """Hashes of the test's inputs and checks; tells an edited test from a worse model (FR-61)."""
 
     @property
     def question(self) -> str:

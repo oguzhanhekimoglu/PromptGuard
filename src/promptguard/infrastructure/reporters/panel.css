@@ -41,7 +41,7 @@ section .filters { margin: 10px 0 14px; }
 #verdict { font-size: 22px; line-height: 1.35; font-weight: 600; margin: 24px 0 8px; }
 #warnings { margin: 0 0 8px; padding: 0; list-style: none; color: var(--ink-2); font-size: 13px; }
 .regression { color: var(--bad); } .improvement { color: var(--good); }
-.inconclusive { color: var(--warn); }
+.inconclusive, .edited { color: var(--warn); }
 .failed, .error { color: var(--bad); } .passed { color: var(--good); }
 
 #legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0;

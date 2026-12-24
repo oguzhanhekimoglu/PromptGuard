@@ -33,6 +33,7 @@ STATUS_STYLE: dict[CaseStatus, tuple[str, str]] = {
 CHANGE_STYLE = {
     "regression": "bold red",
     "improvement": "green",
+    "edited": "yellow",
     "new": "cyan",
     "removed": "magenta",
     "inconclusive": "yellow",

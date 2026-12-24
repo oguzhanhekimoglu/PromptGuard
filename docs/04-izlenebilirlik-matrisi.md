@@ -65,6 +65,7 @@
 | FR-58 | Araç çağrısı: Prompt'lar modele araç (fonksiyon) sunabilmeli; calls_t… | S | 18 | `test_tool_calls_and_earlier_replies_are_shown`, `test_calls_survive_the_cache_and_tools_are_part_of_the_key` (+16) | ✅ |
 | FR-59 | promptguard plan komutu, model çağırmadan, farklı repeat değerlerinin… | S | 8 | `test_plan_marks_the_current_setting`, `test_case_power_equals_counting_every_outcome` (+6) | ✅ |
 | FR-60 | run --failed-in SONUÇ, yalnızca önceki sonuçta geçemeyen testleri çal… | C | 1 | `test_failed_cases_can_be_run_again` | ✅ |
+| FR-61 | Karşılaştırma, baseline'dan sonra değiştirilmiş testi (girdi, sohbet … | S | 13 | `test_a_new_expectation_is_not_a_regression[0.05]`, `test_a_new_expectation_is_not_a_regression[None]` (+11) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
 | NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 3 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` (+1) | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
@@ -91,7 +92,7 @@
 | NFR-24 | Statik tip denetimi (mypy --strict) | 0 hata | 0 | mypy --strict (CI `typecheck` job) | ✅ (araç) |
 | NFR-25 | Lint ve biçimlendirme (ruff) | 0 ihlal | 0 | ruff check + ruff format (CI `lint` job) | ✅ (araç) |
 | NFR-26 | Tüm genel (public) API'ler docstring içermelidir. | %100 | 0 | ruff pydocstyle rules (CI `lint` job) | ✅ (araç) |
-| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 51 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.calibrator]` (+49) | ✅ |
+| NFR-27 | Katmanlar arası bağımlılık kuralı (domain katmanı altyapıya bağımlı o… | 0 ihlal | 52 | `test_module_respects_layer_rules[promptguard.__main__]`, `test_module_respects_layer_rules[promptguard.application.calibrator]` (+50) | ✅ |
 | NFR-28 | Windows, Linux ve macOS üzerinde çalışmalıdır. | 3 işletim sistemi | 0 | CI matrix: ubuntu / windows / macos | ✅ (araç) |
 | NFR-29 | Python 3.11, 3.12 ve 3.13 sürümlerini desteklemelidir. | 3 sürüm | 0 | CI matrix: Python 3.11 / 3.12 / 3.13 | ✅ (araç) |
 | NFR-30 | pip install / uv tool install ile tek komutta kurulabilmeli; ayrıca D… | — | 0 | CI `package` job (wheel install + Docker image) | ✅ (araç) |
@@ -99,4 +100,4 @@
 | NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path t… | 0 ihlal | 3 | `test_tables_outside_the_suite_folder_are_refused`, `test_files_outside_the_suite_folder_are_refused[False]` (+1) | ✅ |
 | NFR-33 | Sonuç panelinde model çıktısı yalnızca metin olarak gösterilmeli; içe… | 0 ihlal | 7 | `test_a_broken_link_falls_back_to_the_latest_run[#case=<img src=x>&variant=no]`, `test_a_broken_link_falls_back_to_the_latest_run[#run=99&suite=-1]` (+5) | ✅ |
 
-**Kapsanan gereksinim:** 93 / 93
+**Kapsanan gereksinim:** 94 / 94

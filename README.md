@@ -184,14 +184,14 @@ It is a smoke test, not a security scan; for that, use garak or PyRIT. Details:
 - uses: oguzhanhekimoglu/PromptGuard@main
   with:
     suite: promptguard.yaml
-    baseline: baselines/main.json   # optional: fail on regressions
+    baseline: baselines/main.json   # optional: a saved result of the version you trust
     alpha: 0.05                     # optional: only on statistically significant ones
 - uses: actions/upload-artifact@v7
   if: always()
   with: { name: promptguard-report, path: promptguard-report }
 ```
 
-The action writes the results to the job page and stores JSON, HTML and JUnit reports in
+How to keep a baseline: [reference](docs/reference.md#baselines). The action writes the results to the job page and stores JSON, HTML and JUnit reports in
 `promptguard-report/`. The runner needs access to a model server.
 
 ## Related tools
@@ -215,7 +215,7 @@ afterthought. Course documents are in Turkish under [`docs/`](docs/); the
 
 | Practice | How | Gate |
 |---|---|---|
-| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 60 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
+| Requirements | [SRS](docs/01-SRS.md) after ISO/IEC/IEEE 29148: 61 functional, 33 non-functional requirements, MoSCoW priorities, acceptance criteria | — |
 | Traceability | every test carries `@pytest.mark.req("FR-xx")`; the [matrix](docs/04-izlenebilirlik-matrisi.md) is generated from them | CI fails if stale |
 | Architecture | [hexagonal / ports & adapters](docs/02-mimari.md), LLM behind a protocol, fake provider for tests | architecture tests enforce layer rules |
 | Quality model | [ISO/IEC 25010 QA plan](docs/03-kalite-plani.md) with measurable targets | — |

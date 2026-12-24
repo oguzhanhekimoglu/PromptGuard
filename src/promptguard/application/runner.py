@@ -11,6 +11,7 @@ from typing import Any
 
 from promptguard import __version__
 from promptguard.domain.assertions import EvalContext, Services
+from promptguard.domain.fingerprint import fingerprint
 from promptguard.domain.models import Case, Suite, Variant
 from promptguard.domain.ports import Completion, Embedder, GenerationRequest, LLMProvider, Message
 from promptguard.domain.results import (
@@ -201,6 +202,7 @@ class SuiteRunner:
             attempts=attempts,
             rendered_prompt=rendered,
             deterministic={**suite.defaults.options, **variant.options}.get("temperature") == 0,
+            fingerprint=fingerprint(case, suite),
         )
 
     def _attempt(

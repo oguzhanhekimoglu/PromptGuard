@@ -1,4 +1,4 @@
-"""Compare a run with a baseline run and classify every case (FR-31, FR-32, FR-44, FR-45)."""
+"""Compare a run with a baseline run and classify every case (FR-31, FR-32, FR-44, FR-45, FR-61)."""
 
 from dataclasses import dataclass, field
 
@@ -11,6 +11,7 @@ from promptguard.application.significance import (
     evidence_warnings,
     variant_diffs,
 )
+from promptguard.domain.fingerprint import edited_parts
 from promptguard.domain.results import CaseResult, RunResult
 
 
@@ -68,6 +69,9 @@ def compare(
 ) -> Comparison:
     """Match cases by variant and name, and classify each one.
 
+    A case whose inputs or checks were edited is reported as such and left out of the verdict: its
+    pass rate changed its meaning.
+
     Args:
         baseline: The reference run (e.g. from the main branch).
         current: The run to check.
@@ -82,13 +86,15 @@ def compare(
     _check_limits(tolerance, alpha)
     base = {c.key: c for c in baseline.cases}
     curr = {c.key: c for c in current.cases}
-    pairs: list[Pair] = [(base[key], case) for key, case in curr.items() if key in base]
+    matched: list[Pair] = [(base[key], case) for key, case in curr.items() if key in base]
+    edited = _edited(matched)
+    pairs = [pair for pair in matched if pair[1].key not in edited]
     p_values = case_p_values(pairs) if alpha is not None else {}
     diffs = [
         _diff(base.get(c.key), c, tolerance, p_values.get(c.key), alpha) for c in curr.values()
     ]
-    diffs += [CaseDiff(k, "removed", c.pass_rate, None) for k, c in base.items() if k not in curr]
-    warnings = _warnings(baseline, current)
+    diffs += _removed(base, curr)
+    warnings = [*_warnings(baseline, current), *_edit_warnings(edited)]
     if alpha is None:
         return Comparison(tolerance, tuple(diffs), tuple(warnings))
     return Comparison(
@@ -116,8 +122,29 @@ def _diff(
 ) -> CaseDiff:
     if old is None:
         return CaseDiff(case.key, "new", None, case.pass_rate)
+    if edited_parts(old.fingerprint, case.fingerprint):
+        return CaseDiff(case.key, "edited", old.pass_rate, case.pass_rate)
     change = classify(case.pass_rate - old.pass_rate, tolerance, p_value, alpha)
     return CaseDiff(case.key, change, old.pass_rate, case.pass_rate, p_value)
+
+
+def _removed(base: dict[str, CaseResult], curr: dict[str, CaseResult]) -> list[CaseDiff]:
+    return [CaseDiff(k, "removed", c.pass_rate, None) for k, c in base.items() if k not in curr]
+
+
+def _edited(matched: list[Pair]) -> dict[str, list[str]]:
+    changes = {new.key: edited_parts(old.fingerprint, new.fingerprint) for old, new in matched}
+    return {key: parts for key, parts in changes.items() if parts}
+
+
+def _edit_warnings(edited: dict[str, list[str]]) -> list[str]:
+    if not edited:
+        return []
+    parts = sorted({part for parts in edited.values() for part in parts})
+    return [
+        f"{len(edited)} case(s) were edited since the baseline ({', '.join(parts)}) and are not "
+        "compared; record a new baseline"
+    ]
 
 
 def _warnings(baseline: RunResult, current: RunResult) -> list[str]:

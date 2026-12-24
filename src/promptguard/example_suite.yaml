@@ -4,7 +4,7 @@
 #
 #   promptguard validate promptguard.yaml      # check this file, no model calls
 #   promptguard run promptguard.yaml -o baseline.json
-#   promptguard run promptguard.yaml --baseline baseline.json --html report.html
+#   promptguard run promptguard.yaml --baseline baseline.json --alpha 0.05
 
 version: 1
 description: Support ticket classifier
@@ -16,9 +16,9 @@ provider:
 
 defaults:
   model: llama3.2            # any model from `ollama list`
-  options: { temperature: 0, seed: 42 }
-  repeat: 3                  # LLMs are non-deterministic: run each case 3 times
-  pass_threshold: 0.66       # ... and require at least 2 of 3 to pass
+  options: { temperature: 0.7, seed: 42 }  # the seed makes a run repeatable
+  repeat: 10                 # answers vary, so ask 10 times (`promptguard plan`: how many do I need?)
+  pass_threshold: 0.8        # ... and require at least 8 good answers
 
 # Uncomment to compare models side by side:
 # variants:

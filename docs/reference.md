@@ -166,6 +166,22 @@ defaults:
 A test can set its own `vary`, or `vary: {}` to opt out. Rewrites that change nothing are skipped.
 The report compares each rewrite with the originals, and `-t vary:typos` runs one kind only.
 
+## Baselines
+
+A baseline is a saved result of the version you trust. Keep it in the repository and update it in the same
+pull request as an intended change, so that reviewers see both:
+
+```console
+promptguard run -o baselines/main.json                                # once, on main
+promptguard run --baseline baselines/main.json --alpha 0.05           # on every change
+```
+
+Cases are matched by variant and name. A pass rate only measures the model while the test stays the same, so
+a case whose variables, `history`, checks or judge model were edited is shown as `edited`: it still has to
+reach its `pass_threshold`, but it takes no part in the comparison until you record a new baseline. Changing
+the prompt, the model or its options is what a comparison is for and is always compared. Results saved by
+version 0.2.0 or older do not contain this information.
+
 ## Providers
 
 | `provider.type` | Server | Settings |

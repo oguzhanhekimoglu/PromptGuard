@@ -15,7 +15,7 @@
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
 | 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
-| 1.5 | 25.12.2026 | FR-56..FR-60 (tablodan test, sohbet geçmişi, araç çağrısı, tekrar planlama, kalanları yeniden çalıştırma) eklendi | Oğuzhan Hekimoğlu |
+| 1.5 | 25.12.2026 | FR-56..FR-61 (tablodan test, sohbet geçmişi, araç çağrısı, tekrar planlama, kalanları yeniden çalıştırma, değişen testi ayırma) eklendi | Oğuzhan Hekimoğlu |
 | 1.4 | 24.12.2026 | FR-50..FR-55 ve NFR-33 (çalıştırma geçmişi, sonuç paneli, sıralama, dayanıklılık testi, hakem token'ları) eklendi | Oğuzhan Hekimoğlu |
 | 1.3 | 24.12.2026 | FR-47..FR-49 (hakem güvenilirliği) eklendi | Oğuzhan Hekimoğlu |
 | 1.2 | 24.12.2026 | FR-44..FR-46 (istatistiksel regresyon kararı) eklendi | Oğuzhan Hekimoğlu |
@@ -210,6 +210,7 @@ flowchart LR
 | FR-30 | Her çalıştırmanın sonuçları, sürüm numaralı bir şemaya sahip JSON dosyasına kaydedilmelidir (`--output`). | M |
 | FR-31 | `promptguard compare <baseline.json> <current.json>` komutu, test durumu bazında geçme oranlarını karşılaştırmalı; tolerans (`--tolerance`, varsayılan 0.0) üstü düşüşleri **regresyon**, artışları **iyileşme** olarak listelemelidir. | M |
 | FR-32 | `run` komutu `--baseline` ile verildiğinde çalıştırma sonrası otomatik karşılaştırma yapmalıdır. | S |
+| FR-61 | Karşılaştırma, baseline'dan sonra **değiştirilmiş testi** (girdi, sohbet geçmişi, kontrol veya hakem modeli) kötüleşmiş modelden ayırmalı; böyle testleri `edited` olarak göstermeli, karara katmamalı ve uyarmalıdır. Prompt değişikliği bu kapsama girmez. | S |
 | FR-33 | Terminalde renkli bir özet tablo (toplam, geçen, kalan, hata, süre) gösterilmelidir. | M |
 | FR-34 | Tek dosyalık, harici bağımlılığı olmayan bir **HTML rapor** üretilebilmelidir (`--html`). | M |
 | FR-35 | CI araçlarının okuyabileceği **JUnit XML** raporu üretilebilmelidir (`--junit`). | M |

@@ -14,7 +14,9 @@ from typing import Literal
 from promptguard.domain.results import CaseResult
 from promptguard.domain.statistics import fisher_drop_p, holm, repeats_needed, sign_flip_p
 
-Change = Literal["regression", "improvement", "unchanged", "inconclusive", "new", "removed"]
+Change = Literal[
+    "regression", "improvement", "unchanged", "inconclusive", "edited", "new", "removed"
+]
 Pair = tuple[CaseResult, CaseResult]
 """The same case in the baseline and in the current run."""
 

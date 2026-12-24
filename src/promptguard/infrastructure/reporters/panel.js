@@ -5,9 +5,9 @@
   const data = JSON.parse($("data").textContent);
   const MAX_COLOURS = 8;
   const ICONS = {
-    regression: "▼", improvement: "▲", inconclusive: "~", unchanged: "=", new: "+", removed: "−",
+    regression: "▼", improvement: "▲", inconclusive: "~", unchanged: "=", edited: "✎", new: "+", removed: "−",
   };
-  const ORDER = ["regression", "removed", "inconclusive", "improvement", "new", "unchanged"];
+  const ORDER = ["regression", "removed", "inconclusive", "edited", "improvement", "new", "unchanged"];
   const state = { suite: 0, run: 0, base: -1, variant: "", caseName: "", other: "" };
 
   // ---------------------------------------------------------------- helpers

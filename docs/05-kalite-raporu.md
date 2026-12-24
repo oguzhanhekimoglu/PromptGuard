@@ -6,7 +6,7 @@
 | Sürüm | 1.4 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 25.12.2026 |
-| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı, hakem kalibrasyonu ve sonuç paneli (FR-44..FR-60) |
+| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı, hakem kalibrasyonu ve sonuç paneli (FR-44..FR-61) |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
 | Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
 
@@ -14,11 +14,11 @@
 
 PromptGuard; LLM tabanlı uygulamalarda prompt veya model değişikliğinden sonra oluşan kalite düşüşlerini otomatik olarak yakalayan, YAML ile tanımlanan test takımlarını Ollama üzerindeki yerel modellerde çalıştıran bir komut satırı aracıdır.
 
-Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 93 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
+Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün metrikleri hedefin üzerindedir**. 94 gereksinimin tamamı otomatik test veya CI aracıyla doğrulanmıştır.
 
 | Gösterge | Hedef | Ölçülen | Durum |
 |---|---|---|---|
-| Otomatik test sayısı | — | **631** | — |
+| Otomatik test sayısı | — | **645** | — |
 | Satır + dal kapsamı | ≥ %85 / ≥ %80 | **%99,7** (birleşik) | ✅ |
 | Mutasyon skoru (domain + application) | ≥ %70 | **%95,0** (1.826 / 1.923 mutant öldürüldü; CI ölçümü) | ✅ |
 | En yüksek çevrimsel karmaşıklık | ≤ 10 | **10** (ortalama 3,3) | ✅ |
@@ -36,7 +36,7 @@ Kalite planında (PG-SQAP-001) ölçülebilir hedefi tanımlanan **tüm ürün m
 |---|---|
 | Kaynak kod (src/) | ~5.200 satır Python, 365 fonksiyon/sınıf/metot; panel için ayrıca HTML, CSS ve JavaScript |
 | Test kodu (tests/) | ~5.700 satır — test kodu üretim kodundan fazladır |
-| Modüller | 51 Python dosyası |
+| Modüller | 52 Python dosyası |
 | Kontrol (assertion) türleri | 14 |
 | CLI komutları | 10 (`run`, `validate`, `plan`, `compare`, `panel`, `rank`, `init`, `schema`, `label`, `calibrate`) |
 
@@ -48,9 +48,9 @@ Ayrıntı: [`04-izlenebilirlik-matrisi.md`](04-izlenebilirlik-matrisi.md) (testl
 
 | Grup | Toplam | Testle doğrulanan | Araçla doğrulanan | Ertelendi | Planlandı |
 |---|---|---|---|---|---|
-| Fonksiyonel (FR) | 60 | 59 | 1 | — | — |
+| Fonksiyonel (FR) | 61 | 60 | 1 | — | — |
 | Fonksiyonel olmayan (NFR) | 33 | 19 | 14 | — | — |
-| **Toplam** | **93** | **78** | **15** | **0** | **0** |
+| **Toplam** | **94** | **79** | **15** | **0** | **0** |
 
 Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-01 ✅).
 
@@ -58,12 +58,12 @@ Tüm **Must** gereksinimleri en az bir otomatik testle doğrulanmıştır (NFR-0
 
 | Seviye | Test sayısı | Ne doğrular |
 |---|---|---|
-| Birim | 419 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
+| Birim | 432 | Kontroller, şablonlama, modeller, runner, karşılaştırıcı, raporlayıcılar |
 | Özellik tabanlı (Hypothesis) | 9 (her biri yüzlerce rastgele girdi) | Kontrollerin değişmezleri, determinizm (NFR-02) |
 | Entegrasyon | 59 | Ollama ve OpenAI uyumlu adaptörler sahte HTTP sunucusuyla (respx): retry, hata kodları; disk önbelleği |
 | Uçtan uca (CLI) | 73 | Tüm komutlar, çıkış kodları, raporlar, gerçek örnek dosyalar |
 | Güvenlik | 6 (ayrıca birim testlerinde sandbox ve prompt injection testleri) | XSS, YAML kod çalıştırma, şablon enjeksiyonu, prompt injection |
-| Mimari | 52 | Katman bağımlılık kuralları (her modül için) |
+| Mimari | 53 | Katman bağımlılık kuralları (her modül için) |
 | Tarayıcı | 8 | Sonuç paneli gerçek Chrome'da kendi güvenlik politikasıyla çalışır, zararlı çıktı metin olarak kalır |
 | Performans | 2 | NFR-03, NFR-04, NFR-05 |
 | Canlı (gerçek Ollama) | 3 | Gerçek model, embedding ve OpenAI uyumlu uç nokta |
@@ -77,7 +77,7 @@ Kullanılan test tasarım teknikleri: denklik sınıfları ve **sınır değer a
 | Ortalama çevrimsel karmaşıklık | radon cc | **A (3,3)** |
 | En karmaşık fonksiyon | radon cc | 10 (sınırda; `SuiteRunner.run`, `cli.run`) |
 | Bakım yapılabilirlik indeksi | radon mi | Tüm modüller **A**; en düşük `models.py` 22,9 |
-| Statik tip denetimi | mypy --strict | 100 dosya, 0 hata |
+| Statik tip denetimi | mypy --strict | 102 dosya, 0 hata |
 | Lint (17 kural grubu, docstring dahil) | ruff | 0 ihlal |
 | Katman ihlali | mimari testler | 0 |
 | Mutasyon skoru | mutmut | %95,0 |

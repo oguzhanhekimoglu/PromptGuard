@@ -82,6 +82,7 @@ src/promptguard/
 │   ├── statistics.py      # kesin testler, Holm düzeltmesi, Wilson aralığı
 │   ├── variations.py      # girdiyi gerçek kullanıcı gibi yeniden yazar (ascii, typos...)
 │   ├── ports.py           # LLMProvider, Embedder Protocol tanımları
+│   ├── fingerprint.py     # test değişti mi? (girdi ve kontrollerin özeti)
 │   ├── templating.py      # Jinja2 StrictUndefined ile şablon çözme
 │   └── assertions/
 │       ├── base.py        # Assertion arayüzü, AssertionResult, registry
