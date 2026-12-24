@@ -251,6 +251,12 @@
       el("tbody", {}, ...rows),
     );
   }
+  function renderJudge() {
+    const used = run().judgeTokens;
+    $("judge").hidden = used === null;
+    $("judge").textContent = used === null ? ""
+      : `Judge model: ${used.toLocaleString("en")} tokens, not counted above.`;
+  }
   function beforeCells(v, cell) {
     const old = variantOf(base(), v.name);
     const verdict = diff().variants[v.name];
@@ -393,6 +399,7 @@
     renderVerdict();
     renderTrend();
     renderVariants();
+    renderJudge();
     renderRewrites();
     renderCases();
     renderDetail();

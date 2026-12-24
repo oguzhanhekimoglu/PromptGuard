@@ -44,6 +44,12 @@ class Completion:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
 
+    @property
+    def total_tokens(self) -> int | None:
+        """Tokens read and written; None if the server reported neither."""
+        known = [n for n in (self.prompt_tokens, self.completion_tokens) if n is not None]
+        return sum(known) if known else None
+
 
 @runtime_checkable
 class LLMProvider(Protocol):

@@ -27,6 +27,8 @@ class AssertionResult(_Frozen):
     passed: bool
     reason: str
     score: float | None = None
+    tokens: int | None = None
+    """Tokens the judge model read and wrote for this check (FR-55)."""
 
 
 class AttemptResult(_Frozen):
@@ -156,6 +158,12 @@ class RunResult(BaseModel):
     def ok(self) -> bool:
         """True when every case passed and the run was not interrupted."""
         return not self.interrupted and all(c.status == "passed" for c in self.cases)
+
+    @property
+    def judge_tokens(self) -> int | None:
+        """What grading cost, apart from the models under test; None without a judge (FR-55)."""
+        checks = [x for c in self.cases for a in c.attempts for x in a.assertions]
+        return _sum_known([x.tokens for x in checks])
 
     def variant_stats(self) -> list["VariantStats"]:
         """Quality, speed and token usage per variant, in run order (FR-40)."""

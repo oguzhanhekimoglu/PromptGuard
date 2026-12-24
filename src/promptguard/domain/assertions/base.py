@@ -42,6 +42,7 @@ class Verdict:
     passed: bool
     reason: str
     score: float | None = None
+    tokens: int | None = None
 
 
 class Assertion(BaseModel, ABC):
@@ -76,7 +77,13 @@ class Assertion(BaseModel, ABC):
         verdict = self.check(ctx)
         passed = verdict.passed != self.negate
         reason = f"NOT({verdict.reason})" if self.negate else verdict.reason
-        return AssertionResult(type=self.kind, passed=passed, reason=reason, score=verdict.score)
+        return AssertionResult(
+            type=self.kind,
+            passed=passed,
+            reason=reason,
+            score=verdict.score,
+            tokens=verdict.tokens,
+        )
 
 
 A = TypeVar("A", bound=Assertion)

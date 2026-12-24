@@ -78,6 +78,7 @@ def _run(run: RunResult) -> dict[str, Any]:
         "interrupted": run.interrupted,
         "variants": [_variant(v) for v in run.variant_stats()],
         "cases": [_case(c) for c in run.cases],
+        "judgeTokens": run.judge_tokens,
         "rewrites": [_rewrite(r) for r in robustness(run)],
     }
 

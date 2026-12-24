@@ -51,6 +51,11 @@ def to_markdown(result: RunResult, comparison: Comparison | None = None) -> str:
     if result.interrupted:
         lines += ["**Run interrupted: results are partial.**", ""]
     lines += _variant_section(result)
+    if result.judge_tokens is not None:
+        lines += [
+            f"Judge model: {format_count(result.judge_tokens)} tokens, not counted above.",
+            "",
+        ]
     lines += _robustness_section(result)
     if comparison:
         lines += _comparison_section(comparison)

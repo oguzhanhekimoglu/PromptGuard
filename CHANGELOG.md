@@ -24,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - **Robustness testing:** `vary: { ticket: [ascii, typos, no_punctuation] }` also runs every test the way
   hurried users type. Reports and the panel compare the rewritten inputs with the originals, and the copies of a
   question count as one piece of evidence in `--alpha` and `rank`.
+- Reports show the tokens spent by the judge model, apart from those of the tested models.
 - 95 % Wilson confidence intervals of pass rates in the console, HTML and Markdown reports.
 - `alpha` input of the GitHub Action.
 - `examples/turkish-benchmark`: 40 Turkish cases for local models, with published answers and an
@@ -34,6 +35,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The package is now called `promptguard-cli`, because `promptguard` on PyPI is an unrelated project. The
+  command and the import name stay `promptguard`.
 - Rubrics are now templates. A rubric that contains literal `{{` or `{%` must escape it.
 - The suite name in results always uses forward slashes, so runs from Windows and Linux match.
 

@@ -16,7 +16,7 @@ from pydantic import Field
 
 from promptguard.domain.assertions.base import Assertion, EvalContext, Verdict, register
 from promptguard.domain.assertions.structured import extract_json
-from promptguard.domain.ports import GenerationRequest, LLMProvider, Message
+from promptguard.domain.ports import Completion, GenerationRequest, LLMProvider, Message
 from promptguard.domain.templating import render, required_variables
 
 MIN_SCORE, MAX_SCORE = 1, 5
@@ -70,11 +70,10 @@ def parse_judgement(text: str) -> tuple[int, str]:
     return int(score), reason
 
 
-def ask_judge(llm: LLMProvider, model: str, rubric: str, output: str) -> tuple[int, str]:
-    """Let ``model`` score ``output``; returns ``(score, reason)``.
+def ask_judge(llm: LLMProvider, model: str, rubric: str, output: str) -> Completion:
+    """Let ``model`` score ``output``; read the reply with :func:`parse_judgement`.
 
     Raises:
-        ValueError: The reply contains no valid score.
         ProviderError: The request failed.
     """
     request = GenerationRequest(
@@ -83,7 +82,7 @@ def ask_judge(llm: LLMProvider, model: str, rubric: str, output: str) -> tuple[i
         options={"temperature": 0},
         cacheable=False,  # the prompt contains a fresh random token every time
     )
-    return parse_judgement(llm.generate(request).text)
+    return llm.generate(request)
 
 
 @register
@@ -110,12 +109,14 @@ class Judge(Assertion):
         if services.llm is None or services.judge_model is None:
             raise RuntimeError("the `judge` assertion needs a judge model (`judge:` in the suite)")
         rubric = render(self.rubric, ctx.variables)
+        reply = ask_judge(services.llm, services.judge_model, rubric, ctx.output)
         try:
-            score, reason = ask_judge(services.llm, services.judge_model, rubric, ctx.output)
+            score, reason = parse_judgement(reply.text)
         except ValueError as exc:
-            return Verdict(False, f"unusable judge reply: {exc}")
+            return Verdict(False, f"unusable judge reply: {exc}", tokens=reply.total_tokens)
         return Verdict(
             score >= self.min_score,
             f"judge score {score}/{MAX_SCORE} (min {self.min_score}): {reason}",
             score=float(score),
+            tokens=reply.total_tokens,
         )

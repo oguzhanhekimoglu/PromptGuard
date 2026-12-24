@@ -15,7 +15,7 @@
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
 | 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
-| 1.4 | 24.12.2026 | FR-50..FR-54 ve NFR-33 (çalıştırma geçmişi, sonuç paneli, sıralama, dayanıklılık testi) eklendi | Oğuzhan Hekimoğlu |
+| 1.4 | 24.12.2026 | FR-50..FR-55 ve NFR-33 (çalıştırma geçmişi, sonuç paneli, sıralama, dayanıklılık testi, hakem token'ları) eklendi | Oğuzhan Hekimoğlu |
 | 1.3 | 24.12.2026 | FR-47..FR-49 (hakem güvenilirliği) eklendi | Oğuzhan Hekimoğlu |
 | 1.2 | 24.12.2026 | FR-44..FR-46 (istatistiksel regresyon kararı) eklendi | Oğuzhan Hekimoğlu |
 | 1.1 | 24.12.2026 | FR-39..FR-43, NFR-31 ve NFR-32 eklendi; FR-09 ve FR-29 gerçekleştirildi | Oğuzhan Hekimoğlu |
@@ -221,6 +221,7 @@ flowchart LR
 | FR-52 | `promptguard rank` komutu, bir çalıştırmadaki varyantları ortalama geçme oranına göre sıralamalı ve en iyiyle aralarındaki farkın şansla açıklanıp açıklanamayacağını çoklu karşılaştırma düzeltmesiyle göstermelidir. | S |
 | FR-53 | Suite, seçilen metin değişkenlerinin **yeniden yazılmış hâlleriyle** de çalıştırılabilmelidir (`vary`: Türkçe karaktersiz, yazım hatalı, noktalamasız). Yeniden yazma belirlenimci olmalı, metni değiştirmeyen hâller atlanmalıdır. | S |
 | FR-54 | Raporlar, yeniden yazılmış girdilerdeki başarıyı orijinalleriyle karşılaştırmalı; bir testin hâlleri istatistiksel kararda **tek bir kanıt** sayılmalıdır. | S |
+| FR-55 | Raporlar, hakem modelin harcadığı token toplamını test edilen modellerinkinden **ayrı** göstermelidir. | S |
 
 ### 3.7 Komut Satırı Arayüzü
 

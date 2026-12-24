@@ -59,6 +59,7 @@
 | FR-52 | promptguard rank komutu, bir çalıştırmadaki varyantları ortalama geçm… | S | 11 | `TestRank::test_one_variant_cannot_be_ranked`, `TestRank::test_ranks_the_variants_of_a_run` (+9) | ✅ |
 | FR-53 | Suite, seçilen metin değişkenlerinin yeniden yazılmış hâlleriyle de ç… | S | 20 | `test_variations_are_counted_and_reported`, `TestSuiteExpansion::test_a_test_can_replace_or_turn_off_the_default` (+18) | ✅ |
 | FR-54 | Raporlar, yeniden yazılmış girdilerdeki başarıyı orijinalleriyle karş… | S | 8 | `test_rewritten_inputs_are_shown_next_to_their_originals`, `test_variations_are_counted_and_reported` (+6) | ✅ |
+| FR-55 | Raporlar, hakem modelin harcadığı token toplamını test edilen modelle… | S | 9 | `test_judge_tokens_are_shown`, `test_judge_tokens_are_counted_even_for_unusable_replies[not a score]` (+7) | ✅ |
 | NFR-01 | Tüm M öncelikli fonksiyonel gereksinimler en az bir otomatik testle d… | %100 | 0 | this matrix (every Must requirement has a test) | ✅ (araç) |
 | NFR-02 | Deterministik kontroller, sabit girdiler için her zaman aynı sonucu ü… | %100 | 3 | `test_evaluation_is_deterministic`, `test_text_always_contains_itself` (+1) | ✅ |
 | NFR-03 | Araç ek yükü (LLM süresi hariç) test durumu başına düşük olmalıdır. | < 20 ms / durum | 1 | `test_overhead_for_500_cases` | ✅ |
@@ -93,4 +94,4 @@
 | NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path t… | 0 ihlal | 2 | `test_files_outside_the_suite_folder_are_refused[False]`, `test_files_outside_the_suite_folder_are_refused[True]` | ✅ |
 | NFR-33 | Sonuç panelinde model çıktısı yalnızca metin olarak gösterilmeli; içe… | 0 ihlal | 7 | `test_a_broken_link_falls_back_to_the_latest_run[#case=<img src=x>&variant=no]`, `test_a_broken_link_falls_back_to_the_latest_run[#run=99&suite=-1]` (+5) | ✅ |
 
-**Kapsanan gereksinim:** 87 / 87
+**Kapsanan gereksinim:** 88 / 88

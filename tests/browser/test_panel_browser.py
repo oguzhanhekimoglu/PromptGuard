@@ -101,6 +101,18 @@ def test_panel_renders_and_hostile_answers_stay_text(tmp_path: Path) -> None:
     assert "<img" not in dom
     assert dom.count("<script") == 2
     assert re.search(r'<section id="rewrites-section"[^>]* hidden', dom)
+    assert re.search(r'<p id="judge"[^>]* hidden', dom)
+
+
+@pytest.mark.browser
+@pytest.mark.req("FR-55")
+def test_judge_tokens_are_shown(tmp_path: Path) -> None:
+    check = AssertionResult(type="judge", passed=True, reason="", tokens=1100)
+    run = _run(0, 20)
+    attempts = (AttemptResult(index=0, assertions=(check,)),)
+    run = run.model_copy(update={"cases": [run.cases[0].model_copy(update={"attempts": attempts})]})
+
+    assert "Judge model: 1,100 tokens, not counted above." in _open(tmp_path, runs=[run])
 
 
 @pytest.mark.browser

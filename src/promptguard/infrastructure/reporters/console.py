@@ -62,6 +62,8 @@ def print_run(console: Console, result: RunResult) -> None:
     """Results table, failure reasons and a summary line."""
     console.print(_results_table(result))
     console.print(_variant_table(result))
+    if result.judge_tokens is not None:
+        console.print(f"Judge model: {format_count(result.judge_tokens)} tokens, not counted above")
     if rows := robustness(result):
         console.print(_robustness_table(rows))
     _print_failures(console, result)

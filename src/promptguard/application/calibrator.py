@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 
 from promptguard.domain.agreement import Agreement
-from promptguard.domain.assertions.judge import ask_judge
+from promptguard.domain.assertions.judge import ask_judge, parse_judgement
 from promptguard.domain.calibration import (
     CalibrationItem,
     CalibrationResult,
@@ -50,8 +50,9 @@ def _score(
     item: CalibrationItem,
 ) -> ScoredItem:
     judge: int | None
+    reply = ask_judge(provider, model, dataset.rubric_for(item), item.output)
     try:
-        judge, reason = ask_judge(provider, model, dataset.rubric_for(item), item.output)
+        judge, reason = parse_judgement(reply.text)
     except ValueError as exc:
         judge, reason = None, f"unusable judge reply: {exc}"
     return ScoredItem(id=item.id, human=labels.scores[item.id], judge=judge, reason=reason)

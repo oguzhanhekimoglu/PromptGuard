@@ -44,6 +44,7 @@ def to_html(result: RunResult, comparison: Comparison | None = None) -> str:
         matrix=matrix,
         stats=result.variant_stats(),
         robustness=robustness(result),
+        judge_tokens=result.judge_tokens,
     )
 
 

@@ -68,6 +68,10 @@
   {% endfor %}
 </table>
 
+{% if judge_tokens is not none %}
+<p>Judge model: {{ judge_tokens | count }} tokens, not counted above.</p>
+{% endif %}
+
 {% if robustness %}
 <h2>Rewritten inputs against the originals</h2>
 <table>

@@ -6,7 +6,7 @@
 | Sürüm | 1.3 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 24.12.2026 |
-| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı, hakem kalibrasyonu ve sonuç paneli (FR-44..FR-54) |
+| Ürün sürümü | PromptGuard 0.2.0 + istatistiksel regresyon kararı, hakem kalibrasyonu ve sonuç paneli (FR-44..FR-55) |
 | İlgili dokümanlar | PG-SRS-001 (gereksinimler), PG-SAD-001 (mimari), PG-SQAP-001 (kalite planı), izlenebilirlik matrisi |
 | Kaynak kod | https://github.com/oguzhanhekimoglu/PromptGuard |
 
@@ -161,11 +161,10 @@ Küçük model ~6 kat hızlı ancak çökme bildirimini ve hesap sorusunu `billi
 
 ## 10. Bilinen Sınırlamalar ve Sonraki Adımlar
 
-1. Token toplamları yalnızca test edilen modele aittir; LLM hakeminin tükettiği token'lar rapora dahil değildir.
-2. Kullanılabilirlik (NFR-08) uçtan uca bir onboarding senaryosuyla otomatik doğrulanmaktadır (`init --offline` → `validate` → `run`, kod yazmadan 3 komut); gerçek kullanıcılarla gözlemsel bir deneme yapılmamıştır.
-3. LLM hakeminin kendi doğruluğu için ölçüm aracı ve 40 cevaplık Türkçe set hazırdır ([08](08-hakem-guvenilirligi.md)); insan puanlaması henüz yapılmamıştır.
-4. Hayatta kalan mutantlar bir sonraki sürümde incelenecektir.
-5. Önbellekten gelen yanıtlar ilk ölçülen gecikmeyi taşır; gecikme ölçümü için `--cache` kullanılmamalıdır.
+1. Kullanılabilirlik (NFR-08) uçtan uca bir onboarding senaryosuyla otomatik doğrulanmaktadır (`init --offline` → `validate` → `run`, kod yazmadan 3 komut); gerçek kullanıcılarla gözlemsel bir deneme yapılmamıştır.
+2. LLM hakeminin kendi doğruluğu için ölçüm aracı ve 40 cevaplık Türkçe set hazırdır ([08](08-hakem-guvenilirligi.md)); insan puanlaması henüz yapılmamıştır.
+3. Hayatta kalan mutantlar bir sonraki sürümde incelenecektir.
+4. Önbellekten gelen yanıtlar ilk ölçülen gecikmeyi taşır; gecikme ölçümü için `--cache` kullanılmamalıdır.
 
 ## 11. Sonuç
 
