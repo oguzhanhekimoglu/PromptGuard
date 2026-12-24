@@ -23,13 +23,11 @@ _ROW = re.compile(r"^\| ((?:FR|NFR)-\d+) \| (.+?) \|(.*)$")
 PLANNED: dict[str, str] = {}
 
 # "Could" requirements deliberately left out of this release (MoSCoW).
-DEFERRED = {
-    "FR-09": "not in v0.1 (Could)",
-    "FR-29": "not in v0.1 (Could)",
-}
+DEFERRED: dict[str, str] = {}
 
 # Requirements verified by a CI tool or process rather than by a test function.
 VERIFIED_ELSEWHERE = {
+    "FR-43": "CI `action` job (runs action.yml on the offline demo)",
     "NFR-01": "this matrix (every Must requirement has a test)",
     "NFR-17": "pip-audit (CI `security` job)",
     "NFR-18": "bandit (CI `security` job)",

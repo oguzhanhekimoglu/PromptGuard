@@ -1,0 +1,113 @@
+"""Markdown summary for pull requests and the GitHub Actions job page (FR-41).
+
+Names and model output are untrusted: they are HTML-escaped, and output only appears inside
+``<pre>`` blocks, where Markdown, links and @mentions have no effect (NFR-15).
+"""
+
+import html
+import re
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+
+from promptguard.application.comparator import Comparison
+from promptguard.domain.results import RunResult
+from promptguard.infrastructure.reporters.formatting import format_count, format_ms, format_rate
+
+_MARKDOWN_SPECIAL = re.compile(r"[\\`*_\[\]|~@#!]")
+
+
+def _inline(text: str) -> str:
+    """Make ``text`` safe inside a table cell or heading."""
+    escaped = html.escape(" ".join(text.split()), quote=False)
+    return _MARKDOWN_SPECIAL.sub(lambda m: f"&#{ord(m.group())};", escaped)
+
+
+def _table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> list[str]:
+    return [
+        f"| {' | '.join(header)} |",
+        f"|{'---|' * len(header)}",
+        *(f"| {' | '.join(row)} |" for row in rows),
+        "",
+    ]
+
+
+def to_markdown(result: RunResult, comparison: Comparison | None = None) -> str:
+    """Render ``result`` (and optionally a baseline comparison) as GitHub-flavoured Markdown."""
+    summary = result.summary
+    lines = [
+        f"## PromptGuard: {'passed' if result.ok else 'failed'}",
+        "",
+        f"**{summary.passed} passed, {summary.failed} failed, {summary.errored} errors** "
+        f"of {summary.total} in {result.duration_s:.1f} s ({_inline(result.suite)})",
+        "",
+    ]
+    if result.interrupted:
+        lines += ["**Run interrupted: results are partial.**", ""]
+    lines += _variant_section(result)
+    if comparison:
+        lines += _comparison_section(comparison)
+    lines += _failure_section(result)
+    return "\n".join(lines)
+
+
+def _variant_section(result: RunResult) -> list[str]:
+    return _table(
+        ["Variant", "Passed", "p50 latency", "p95 latency", "Tokens in", "Tokens out"],
+        [
+            [
+                _inline(s.variant),
+                f"{s.passed} / {s.total}",
+                format_ms(s.p50_latency_ms),
+                format_ms(s.p95_latency_ms),
+                format_count(s.prompt_tokens),
+                format_count(s.completion_tokens),
+            ]
+            for s in result.variant_stats()
+        ],
+    )
+
+
+def _comparison_section(comparison: Comparison) -> list[str]:
+    lines = [
+        f"### Baseline comparison: {len(comparison.regressions)} regression(s)",
+        "",
+        *(f"> Warning: {_inline(w)}\n" for w in comparison.warnings),
+    ]
+    changed = [d for d in comparison.diffs if d.change != "unchanged"]
+    if not changed:
+        return [*lines, "No changes against the baseline.", ""]
+    return lines + _table(
+        ["Change", "Case", "Baseline", "Current"],
+        [
+            [
+                d.change,
+                _inline(d.key),
+                format_rate(d.baseline_rate),
+                format_rate(d.current_rate),
+            ]
+            for d in changed
+        ],
+    )
+
+
+def _failure_section(result: RunResult) -> list[str]:
+    failing = [c for c in result.cases if c.status != "passed"]
+    if not failing:
+        return []
+    lines = ["### Why it failed", ""]
+    for case in failing:
+        reasons = html.escape("\n".join(case.failure_reasons()), quote=False)
+        lines += [
+            f"<details><summary>{_inline(case.key)} ({case.pass_rate:.0%})</summary>",
+            "",
+            f"<pre>{reasons}</pre>",
+            "</details>",
+            "",
+        ]
+    return lines
+
+
+def write_markdown(result: RunResult, path: Path, comparison: Comparison | None = None) -> None:
+    """Write the Markdown report to ``path``."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(to_markdown(result, comparison), encoding="utf-8")

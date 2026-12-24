@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from jsonschema import Draft202012Validator
 from typer.testing import CliRunner
 
 from promptguard import __version__
@@ -72,11 +73,11 @@ class TestGlobalOptions:
         result = runner.invoke(app, ["--help"])
 
         assert result.exit_code == 0
-        for command in ("run", "validate", "compare", "init"):
+        for command in ("run", "validate", "compare", "init", "schema"):
             assert command in result.stdout
 
     @pytest.mark.req("NFR-10")
-    @pytest.mark.parametrize("command", ["run", "validate", "compare", "init"])
+    @pytest.mark.parametrize("command", ["run", "validate", "compare", "init", "schema"])
     def test_every_command_has_help(self, command: str) -> None:
         result = runner.invoke(app, [command, "--help"])
 
@@ -340,3 +341,61 @@ class TestInit:
 
         assert runner.invoke(app, ["init", str(path), "--force"]).exit_code == ExitCode.OK
         assert path.read_text(encoding="utf-8") != "mine"
+
+
+@pytest.mark.req("FR-42")
+class TestSchema:
+    def test_published_schema_is_up_to_date(self) -> None:
+        """Regenerate with ``promptguard schema -o schema/promptguard.schema.json``."""
+        result = runner.invoke(app, ["schema"])
+
+        published = ROOT / "schema" / "promptguard.schema.json"
+        assert result.exit_code == ExitCode.OK
+        assert json.loads(result.stdout) == json.loads(published.read_text(encoding="utf-8"))
+
+    def test_schema_can_be_written_to_a_file(self, tmp_path: Path) -> None:
+        target = tmp_path / "new" / "schema.json"
+
+        result = runner.invoke(app, ["schema", "--output", str(target)])
+
+        assert result.exit_code == ExitCode.OK
+        Draft202012Validator.check_schema(json.loads(target.read_text(encoding="utf-8")))
+
+    @pytest.mark.parametrize("path", [OFFLINE_DEMO, REAL_DEMO], ids=["offline", "real"])
+    def test_examples_match_the_schema(self, path: Path) -> None:
+        schema = json.loads(runner.invoke(app, ["schema"]).stdout)
+
+        Draft202012Validator(schema).validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+    def test_schema_knows_prompt_files_and_rejects_typos(self, suite: Path) -> None:
+        validator = Draft202012Validator(json.loads(runner.invoke(app, ["schema"]).stdout))
+        data = yaml.safe_load(suite.read_text(encoding="utf-8"))
+
+        data["prompts"]["classify"]["user"] = {"file": "p.txt"}
+        assert validator.is_valid(data)
+        data["tests"][0]["assert"][0]["type"] = "contans"
+        assert not validator.is_valid(data)
+
+
+@pytest.mark.req("FR-29")
+def test_cache_flag_reuses_replies(suite: Path, tmp_path: Path) -> None:
+    command = ["run", str(suite), "--cache", "--cache-dir", str(tmp_path / "cache")]
+
+    first = runner.invoke(app, command)
+    second = runner.invoke(app, command)
+
+    assert (first.exit_code, second.exit_code) == (ExitCode.OK, ExitCode.OK)
+    assert "Cache: 0 hit(s), 2 miss(es)" in first.stdout
+    assert "Cache: 2 hit(s), 0 miss(es)" in second.stdout
+
+
+@pytest.mark.req("FR-41")
+def test_markdown_report_is_written(suite: Path, tmp_path: Path) -> None:
+    target = tmp_path / "out" / "summary.md"
+
+    result = runner.invoke(app, ["run", str(_break_refund(suite)), "--markdown", str(target)])
+
+    assert result.exit_code == ExitCode.FAILED
+    text = target.read_text(encoding="utf-8")
+    assert "## PromptGuard: failed" in text
+    assert "| fake | 1 / 2 |" in text

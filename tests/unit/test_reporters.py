@@ -12,6 +12,7 @@ from promptguard.domain.results import AssertionResult, AttemptResult, CaseResul
 from promptguard.infrastructure.reporters.console import print_comparison, print_run
 from promptguard.infrastructure.reporters.html import to_html, write_html
 from promptguard.infrastructure.reporters.junit import to_junit_xml, write_junit
+from promptguard.infrastructure.reporters.markdown import to_markdown
 
 
 def _case(name: str, variant: str, passed: bool | None, output: str = "out") -> CaseResult:
@@ -187,3 +188,57 @@ class TestHtml:
         write_html(result, path)
 
         assert "PromptGuard report" in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.req("FR-41")
+class TestMarkdown:
+    def test_summary_variants_and_failures(self, result: RunResult) -> None:
+        text = to_markdown(result)
+
+        assert text.startswith("## PromptGuard: failed\n")
+        assert "**4 passed, 1 failed, 1 errors** of 6 in 4.2 s (suite.yaml)" in text
+        assert "| big | 1 / 3 | 1,500 ms | 1,500 ms | - | - |" in text
+        assert "<pre>attempt 1: contains: reason-bad</pre>" in text
+        assert "Baseline comparison" not in text
+
+    def test_passing_run_has_no_failure_section(self, result: RunResult) -> None:
+        text = to_markdown(result.model_copy(update={"cases": result.cases[3:]}))
+
+        assert text.startswith("## PromptGuard: passed\n")
+        assert "Why it failed" not in text
+
+    def test_comparison_lists_changes_and_warnings(self, result: RunResult) -> None:
+        better = result.model_copy(
+            update={"cases": [_case("bad", "big", True), *result.cases[2:]], "interrupted": True}
+        )
+
+        text = to_markdown(result, compare(better, result))
+
+        assert "### Baseline comparison: 1 regression(s)" in text
+        assert "| regression | big :: bad | 100% | 0% |" in text
+        assert "| new | big :: ok | - | 100% |" in text
+        assert "> Warning: the baseline run was interrupted" in text
+
+    def test_no_changes_and_interruption_are_stated(self, result: RunResult) -> None:
+        partial = result.model_copy(update={"interrupted": True})
+
+        text = to_markdown(partial, compare(result, result))
+
+        assert "No changes against the baseline." in text
+        assert "results are partial" in text
+
+
+@pytest.mark.req("FR-40")
+def test_token_totals_are_reported_everywhere() -> None:
+    attempt = AttemptResult(index=0, latency_ms=10, prompt_tokens=1234, completion_tokens=56)
+    run = RunResult(
+        promptguard_version="0",
+        suite="s",
+        started_at=datetime(2026, 1, 1, tzinfo=UTC),
+        duration_s=1,
+        cases=[_case("ok", "big", True).model_copy(update={"attempts": (attempt,)})],
+    )
+
+    for report in (_render(print_run, run), to_html(run), to_markdown(run)):
+        assert "1,234" in report
+        assert "56" in report

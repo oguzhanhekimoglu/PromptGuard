@@ -1,0 +1,852 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Case": {
+      "additionalProperties": false,
+      "description": "One test case: a prompt, its variables and the expectations on the output.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "prompt": {
+          "minLength": 1,
+          "title": "Prompt",
+          "type": "string"
+        },
+        "vars": {
+          "additionalProperties": true,
+          "title": "Vars",
+          "type": "object"
+        },
+        "assert": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "contains": "#/$defs/Contains",
+                "equals": "#/$defs/Equals",
+                "icontains": "#/$defs/IContains",
+                "is_json": "#/$defs/IsJson",
+                "json_schema": "#/$defs/JsonSchema",
+                "judge": "#/$defs/Judge",
+                "latency": "#/$defs/Latency",
+                "max_length": "#/$defs/MaxLength",
+                "min_length": "#/$defs/MinLength",
+                "not_contains": "#/$defs/NotContains",
+                "regex": "#/$defs/Regex",
+                "similar": "#/$defs/Similar",
+                "starts_with": "#/$defs/StartsWith"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/IsJson"
+              },
+              {
+                "$ref": "#/$defs/JsonSchema"
+              },
+              {
+                "$ref": "#/$defs/Judge"
+              },
+              {
+                "$ref": "#/$defs/Latency"
+              },
+              {
+                "$ref": "#/$defs/Similar"
+              },
+              {
+                "$ref": "#/$defs/Equals"
+              },
+              {
+                "$ref": "#/$defs/Contains"
+              },
+              {
+                "$ref": "#/$defs/IContains"
+              },
+              {
+                "$ref": "#/$defs/NotContains"
+              },
+              {
+                "$ref": "#/$defs/StartsWith"
+              },
+              {
+                "$ref": "#/$defs/Regex"
+              },
+              {
+                "$ref": "#/$defs/MinLength"
+              },
+              {
+                "$ref": "#/$defs/MaxLength"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Assert",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "repeat": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repeat"
+        },
+        "pass_threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pass Threshold"
+        }
+      },
+      "required": [
+        "name",
+        "prompt",
+        "assert"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "Contains": {
+      "additionalProperties": false,
+      "description": "Output contains ``value`` (case-sensitive).",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "contains",
+          "default": "contains",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Contains",
+      "type": "object"
+    },
+    "Defaults": {
+      "additionalProperties": false,
+      "description": "Values applied to every test case unless overridden.",
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "options": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Options",
+          "type": "object"
+        },
+        "repeat": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Repeat",
+          "type": "integer"
+        },
+        "pass_threshold": {
+          "default": 1.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Pass Threshold",
+          "type": "number"
+        }
+      },
+      "title": "Defaults",
+      "type": "object"
+    },
+    "EmbeddingConfig": {
+      "additionalProperties": false,
+      "description": "Model used by ``similar`` assertions.",
+      "properties": {
+        "model": {
+          "default": "bge-m3",
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "title": "EmbeddingConfig",
+      "type": "object"
+    },
+    "Equals": {
+      "additionalProperties": false,
+      "description": "Output equals ``value`` (surrounding whitespace ignored by default).",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "equals",
+          "default": "equals",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "ignore_case": {
+          "default": false,
+          "title": "Ignore Case",
+          "type": "boolean"
+        },
+        "strip": {
+          "default": true,
+          "title": "Strip",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Equals",
+      "type": "object"
+    },
+    "IContains": {
+      "additionalProperties": false,
+      "description": "Output contains ``value``, ignoring case.",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "icontains",
+          "default": "icontains",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "IContains",
+      "type": "object"
+    },
+    "IsJson": {
+      "additionalProperties": false,
+      "description": "Output is (or contains) valid JSON.",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "is_json",
+          "default": "is_json",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "IsJson",
+      "type": "object"
+    },
+    "JsonSchema": {
+      "additionalProperties": false,
+      "description": "Output is valid JSON that conforms to ``schema`` (JSON Schema draft 2020-12).",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "json_schema",
+          "default": "json_schema",
+          "title": "Type",
+          "type": "string"
+        },
+        "schema": {
+          "additionalProperties": true,
+          "title": "Schema",
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema"
+      ],
+      "title": "JsonSchema",
+      "type": "object"
+    },
+    "Judge": {
+      "additionalProperties": false,
+      "description": "A judge model scores the output against ``rubric``; passes if score \u2265 ``min_score``.",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "judge",
+          "default": "judge",
+          "title": "Type",
+          "type": "string"
+        },
+        "rubric": {
+          "minLength": 1,
+          "title": "Rubric",
+          "type": "string"
+        },
+        "min_score": {
+          "default": 4,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Min Score",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rubric"
+      ],
+      "title": "Judge",
+      "type": "object"
+    },
+    "JudgeConfig": {
+      "additionalProperties": false,
+      "description": "Model used by ``judge`` assertions.",
+      "properties": {
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "JudgeConfig",
+      "type": "object"
+    },
+    "Latency": {
+      "additionalProperties": false,
+      "description": "Response time (wall clock, as seen by PromptGuard) is at most ``max_ms`` milliseconds.",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "latency",
+          "default": "latency",
+          "title": "Type",
+          "type": "string"
+        },
+        "max_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Max Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "max_ms"
+      ],
+      "title": "Latency",
+      "type": "object"
+    },
+    "MaxLength": {
+      "additionalProperties": false,
+      "description": "Output has at most ``value`` characters (after stripping whitespace).",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "max_length",
+          "default": "max_length",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "MaxLength",
+      "type": "object"
+    },
+    "MinLength": {
+      "additionalProperties": false,
+      "description": "Output has at least ``value`` characters (after stripping whitespace).",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "min_length",
+          "default": "min_length",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "MinLength",
+      "type": "object"
+    },
+    "NotContains": {
+      "additionalProperties": false,
+      "description": "Output does not contain ``value``.",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "not_contains",
+          "default": "not_contains",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "NotContains",
+      "type": "object"
+    },
+    "PromptTemplate": {
+      "additionalProperties": false,
+      "description": "A named prompt with optional system message (FR-06, FR-08).",
+      "properties": {
+        "system": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "file"
+              ],
+              "type": "object"
+            }
+          ],
+          "default": null,
+          "title": "System"
+        },
+        "user": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "file"
+              ],
+              "type": "object"
+            }
+          ],
+          "title": "User"
+        }
+      },
+      "required": [
+        "user"
+      ],
+      "title": "PromptTemplate",
+      "type": "object"
+    },
+    "ProviderConfig": {
+      "additionalProperties": false,
+      "description": "Where and how to reach the LLM provider.",
+      "properties": {
+        "type": {
+          "default": "ollama",
+          "enum": [
+            "ollama",
+            "openai",
+            "fake"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "base_url": {
+          "default": "http://localhost:11434",
+          "pattern": "^https?://",
+          "title": "Base Url",
+          "type": "string"
+        },
+        "api_key_env": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only for type `openai`: NAME of the environment variable with the API key.",
+          "title": "Api Key Env"
+        },
+        "timeout_s": {
+          "default": 120,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "max_retries": {
+          "default": 3,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Max Retries",
+          "type": "integer"
+        },
+        "responses": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Only for type `fake`: substring of the prompt -> canned response.",
+          "title": "Responses",
+          "type": "object"
+        },
+        "default_response": {
+          "default": "",
+          "description": "Only for type `fake`.",
+          "title": "Default Response",
+          "type": "string"
+        }
+      },
+      "title": "ProviderConfig",
+      "type": "object"
+    },
+    "Regex": {
+      "additionalProperties": false,
+      "description": "Output matches the regular expression ``pattern`` anywhere (``re.search``).",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "regex",
+          "default": "regex",
+          "title": "Type",
+          "type": "string"
+        },
+        "pattern": {
+          "minLength": 1,
+          "title": "Pattern",
+          "type": "string"
+        },
+        "ignore_case": {
+          "default": false,
+          "title": "Ignore Case",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "title": "Regex",
+      "type": "object"
+    },
+    "Similar": {
+      "additionalProperties": false,
+      "description": "Output means roughly the same as ``value``: embedding cosine similarity \u2265 ``threshold``.",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "similar",
+          "default": "similar",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "threshold": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Similar",
+      "type": "object"
+    },
+    "StartsWith": {
+      "additionalProperties": false,
+      "description": "Output starts with ``value`` (leading whitespace ignored).",
+      "properties": {
+        "not": {
+          "default": false,
+          "description": "Invert the result (FR-21).",
+          "title": "Not",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "starts_with",
+          "default": "starts_with",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "StartsWith",
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "description": "One column of the model x prompt matrix (FR-26).",
+      "properties": {
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "options": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Options",
+          "type": "object"
+        },
+        "prompts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Swap prompts: name used by tests -> name to use instead.",
+          "title": "Prompts",
+          "type": "object"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "Variant",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A complete, validated test suite.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "provider": {
+      "$ref": "#/$defs/ProviderConfig"
+    },
+    "defaults": {
+      "$ref": "#/$defs/Defaults"
+    },
+    "judge": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JudgeConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "embedding": {
+      "$ref": "#/$defs/EmbeddingConfig"
+    },
+    "prompts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PromptTemplate"
+      },
+      "minProperties": 1,
+      "title": "Prompts",
+      "type": "object"
+    },
+    "variants": {
+      "items": {
+        "$ref": "#/$defs/Variant"
+      },
+      "title": "Variants",
+      "type": "array"
+    },
+    "tests": {
+      "items": {
+        "$ref": "#/$defs/Case"
+      },
+      "minItems": 1,
+      "title": "Tests",
+      "type": "array"
+    }
+  },
+  "required": [
+    "prompts",
+    "tests"
+  ],
+  "title": "PromptGuard suite",
+  "type": "object"
+}

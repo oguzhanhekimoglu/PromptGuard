@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
 # Real-model demo: does a 1B model keep up with an 8B model on a classification task?
 #
 #   ollama pull llama3.1:8b && ollama pull llama3.2:1b && ollama pull bge-m3

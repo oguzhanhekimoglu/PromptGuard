@@ -1,5 +1,6 @@
 """Read and validate suite files and result files (FR-01, FR-02, FR-30, NFR-07, NFR-14)."""
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -45,10 +46,42 @@ def _read_text(path: Path) -> str:
         raise ConfigError(f"Cannot read {path}: {exc}") from exc
 
 
-def parse_suite(text: str, *, source: str = "<string>") -> Suite:
+def _read_prompt_file(reference: Any, base_dir: Path, where: str) -> str:
+    """Read a prompt file, refusing paths that leave the suite's folder (NFR-32)."""
+    if not isinstance(reference, str) or not reference:
+        raise ConfigError(f"{where}.file: must be a path relative to the suite file")
+    root = base_dir.resolve()
+    path = (root / reference).resolve()
+    if not path.is_relative_to(root):
+        raise ConfigError(
+            f"{where}.file: {reference} is outside the suite folder",
+            hint="Prompt files must live next to the suite file or in a subfolder.",
+        )
+    try:
+        return _read_text(path)
+    except ConfigError as exc:
+        raise ConfigError(f"{where}.file: {exc.message}") from exc
+
+
+def _resolve_prompt_files(data: dict[str, Any], base_dir: Path) -> None:
+    """Replace every ``{file: path}`` in ``prompts`` with the file's text (FR-09)."""
+    prompts = data.get("prompts")
+    if not isinstance(prompts, dict):
+        return  # reported by schema validation
+    for name, prompt in prompts.items():
+        if not isinstance(prompt, dict):
+            continue
+        for role in ("system", "user"):
+            value = prompt.get(role)
+            if isinstance(value, dict) and set(value) == {"file"}:
+                prompt[role] = _read_prompt_file(value["file"], base_dir, f"prompts.{name}.{role}")
+
+
+def parse_suite(text: str, *, source: str = "<string>", base_dir: Path | None = None) -> Suite:
     """Parse and validate suite YAML.
 
     Only ``yaml.safe_load`` is used, so tags such as ``!!python/object`` are rejected (NFR-14).
+    ``{file: path}`` prompts are read relative to ``base_dir``; without it they are invalid.
 
     Raises:
         ConfigError: The YAML is malformed or does not describe a valid suite.
@@ -65,6 +98,8 @@ def parse_suite(text: str, *, source: str = "<string>") -> Suite:
             f"{source}: a suite must be a YAML mapping, got {type(data).__name__}",
             hint="Run `promptguard init` to create an example suite.",
         )
+    if base_dir is not None:
+        _resolve_prompt_files(data, base_dir)
     try:
         return Suite.model_validate(data)
     except ValidationError as exc:
@@ -81,7 +116,17 @@ def load_suite(path: Path) -> Suite:
     Raises:
         ConfigError: The file cannot be read or is invalid.
     """
-    return parse_suite(_read_text(path), source=str(path))
+    return parse_suite(_read_text(path), source=str(path), base_dir=path.parent)
+
+
+def suite_schema() -> str:
+    """JSON Schema of suite files, for completion and validation in editors (FR-42)."""
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        **Suite.model_json_schema(by_alias=True),
+        "title": "PromptGuard suite",
+    }
+    return json.dumps(schema, indent=2) + "\n"
 
 
 def save_result(result: RunResult, path: Path) -> None:

@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
 # PromptGuard offline example - created by `promptguard init --offline`.
 # Runs without Ollama by using the built-in fake provider (canned answers).
 # Switch `provider.type` to `ollama` and set `defaults.model` to test a real model.

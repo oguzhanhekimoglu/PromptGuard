@@ -13,6 +13,7 @@ from promptguard.domain.assertions.semantic import cosine_similarity
 from promptguard.domain.ports import GenerationRequest, Message
 from promptguard.errors import ProviderUnavailableError
 from promptguard.infrastructure.providers.ollama import OllamaProvider
+from promptguard.infrastructure.providers.openai_compatible import OpenAICompatibleProvider
 
 pytestmark = pytest.mark.live
 
@@ -57,3 +58,22 @@ def test_embeddings_rank_paraphrase_higher(ollama: OllamaProvider) -> None:
     )
 
     assert cosine_similarity(refund, paraphrase) > cosine_similarity(refund, unrelated)
+
+
+@pytest.mark.req("FR-39")
+def test_openai_compatible_endpoint(ollama: OllamaProvider) -> None:
+    """Ollama also speaks the OpenAI protocol, so it doubles as a real server for that adapter."""
+    with OpenAICompatibleProvider(f"{ollama.base_url}/v1", max_retries=0, timeout_s=300) as server:
+        server.check_models([MODEL])
+        completion = server.generate(
+            GenerationRequest(
+                model=MODEL,
+                messages=(Message("user", "Say hello."),),
+                options={"temperature": 0, "num_predict": 20},
+            )
+        )
+        (vector,) = server.embed(["hello"], model=EMBED)
+
+    assert completion.text.strip()
+    assert completion.prompt_tokens
+    assert vector

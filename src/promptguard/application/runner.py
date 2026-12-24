@@ -3,6 +3,7 @@
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from promptguard import __version__
@@ -136,7 +137,7 @@ class SuiteRunner:
         self, index: int, request: GenerationRequest, case: Case, services: Services
     ) -> AttemptResult:
         try:
-            completion = self.provider.generate(request)
+            completion = self.provider.generate(replace(request, attempt=index))
         except Exception as exc:  # any provider failure is recorded, not raised (FR-28)
             return AttemptResult(index=index, error=_describe(exc))
 
@@ -150,6 +151,8 @@ class SuiteRunner:
                     index=index,
                     output=completion.text,
                     latency_ms=completion.latency_ms,
+                    prompt_tokens=completion.prompt_tokens,
+                    completion_tokens=completion.completion_tokens,
                     assertions=tuple(results),
                     error=f"assertion `{assertion.kind}` failed to run: {_describe(exc)}",
                 )
@@ -157,5 +160,7 @@ class SuiteRunner:
             index=index,
             output=completion.text,
             latency_ms=completion.latency_ms,
+            prompt_tokens=completion.prompt_tokens,
+            completion_tokens=completion.completion_tokens,
             assertions=tuple(results),
         )

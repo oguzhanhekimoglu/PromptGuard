@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
 # PromptGuard example suite - created by `promptguard init`.
 # Docs: https://github.com/oguzhanhekimoglu/PromptGuard
 #

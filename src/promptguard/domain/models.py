@@ -31,8 +31,13 @@ class _Strict(BaseModel):
 class ProviderConfig(_Strict):
     """Where and how to reach the LLM provider."""
 
-    type: Literal["ollama", "fake"] = "ollama"
+    type: Literal["ollama", "openai", "fake"] = "ollama"
     base_url: str = Field(default="http://localhost:11434", pattern=r"^https?://")
+    api_key_env: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z_][A-Za-z0-9_]*$",
+        description="Only for type `openai`: NAME of the environment variable with the API key.",
+    )
     timeout_s: float = Field(default=120, gt=0)
     max_retries: int = Field(default=3, ge=0, le=10)
     responses: dict[str, str] = Field(
@@ -41,12 +46,33 @@ class ProviderConfig(_Strict):
     )
     default_response: str = Field(default="", description="Only for type `fake`.")
 
+    @model_validator(mode="after")
+    def _check_type_specific_fields(self) -> Self:
+        if self.type == "openai" and "base_url" not in self.model_fields_set:
+            raise ValueError("`base_url` is required for type `openai`")
+        if self.type != "openai" and self.api_key_env:
+            raise ValueError("`api_key_env` is only supported for type `openai`")
+        return self
+
+
+def _allow_file_reference(schema: dict[str, Any]) -> None:
+    """Document the ``{file: path}`` form, which the loader resolves before validation (FR-09)."""
+    text = {k: schema.pop(k) for k in ("type", "minLength", "anyOf") if k in schema}
+    options = text.pop("anyOf", [text])
+    reference = {
+        "type": "object",
+        "properties": {"file": {"type": "string", "minLength": 1}},
+        "required": ["file"],
+        "additionalProperties": False,
+    }
+    schema["anyOf"] = [*options, reference]
+
 
 class PromptTemplate(_Strict):
     """A named prompt with optional system message (FR-06, FR-08)."""
 
-    system: str | None = None
-    user: str = Field(min_length=1)
+    system: str | None = Field(default=None, json_schema_extra=_allow_file_reference)
+    user: str = Field(min_length=1, json_schema_extra=_allow_file_reference)
 
     def variables(self) -> set[str]:
         """Names of all template variables used by this prompt."""

@@ -10,6 +10,7 @@ from rich.table import Table
 
 from promptguard.application.comparator import Comparison
 from promptguard.domain.results import CaseResult, CaseStatus, RunResult
+from promptguard.infrastructure.reporters.formatting import format_count, format_ms, format_rate
 
 STATUS_STYLE: dict[CaseStatus, tuple[str, str]] = {
     "passed": ("PASS", "bold green"),
@@ -37,10 +38,6 @@ def _rate(case: CaseResult) -> str:
     return f"{passed}/{len(case.attempts)} ({case.pass_rate:.0%})"
 
 
-def _latency(case: CaseResult) -> str:
-    return "-" if case.mean_latency_ms is None else f"{case.mean_latency_ms:,.0f} ms"
-
-
 def print_case_progress(console: Console, case: CaseResult) -> None:
     """One line per finished case while a run is in progress."""
     console.print(
@@ -52,6 +49,7 @@ def print_case_progress(console: Console, case: CaseResult) -> None:
 def print_run(console: Console, result: RunResult) -> None:
     """Results table, failure reasons and a summary line."""
     console.print(_results_table(result))
+    console.print(_variant_table(result))
     _print_failures(console, result)
     console.print(f"\n{_summary_line(result)}")
     if result.interrupted:
@@ -71,7 +69,24 @@ def _results_table(result: RunResult) -> Table:
             escape(case.variant),
             escape(case.case),
             _rate(case),
-            _latency(case),
+            format_ms(case.mean_latency_ms),
+        )
+    return table
+
+
+def _variant_table(result: RunResult) -> Table:
+    table = Table(title="Per variant", title_justify="left")
+    table.add_column("Variant", overflow="fold")
+    for heading in ("Passed", "p50", "p95", "Tokens in", "Tokens out"):
+        table.add_column(heading, justify="right")
+    for stats in result.variant_stats():
+        table.add_row(
+            escape(stats.variant),
+            f"{stats.passed}/{stats.total}",
+            format_ms(stats.p50_latency_ms),
+            format_ms(stats.p95_latency_ms),
+            format_count(stats.prompt_tokens),
+            format_count(stats.completion_tokens),
         )
     return table
 
@@ -113,8 +128,8 @@ def print_comparison(console: Console, comparison: Comparison) -> None:
             table.add_row(
                 f"[{CHANGE_STYLE[diff.change]}]{diff.change.upper()}[/]",
                 escape(diff.key),
-                "-" if diff.baseline_rate is None else f"{diff.baseline_rate:.0%}",
-                "-" if diff.current_rate is None else f"{diff.current_rate:.0%}",
+                format_rate(diff.baseline_rate),
+                format_rate(diff.current_rate),
             )
         console.print(table)
     unchanged = len(comparison.of("unchanged"))

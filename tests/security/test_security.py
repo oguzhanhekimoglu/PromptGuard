@@ -9,6 +9,7 @@ from promptguard.domain.results import AssertionResult, AttemptResult, CaseResul
 from promptguard.errors import ConfigError
 from promptguard.infrastructure.loader import parse_suite
 from promptguard.infrastructure.reporters.html import to_html
+from promptguard.infrastructure.reporters.markdown import to_markdown
 
 XSS = '<script>alert("xss")</script><img src=x onerror=alert(1)>'
 
@@ -84,3 +85,31 @@ tests:
     (message,) = suite.prompts["p"].render(suite.tests[0].vars)
 
     assert message.content == "{{ ''.__class__.__mro__ }}"
+
+
+@pytest.mark.req("NFR-15")
+def test_markdown_report_neutralises_model_output() -> None:
+    attack = "</pre><script>alert(1)</script>\n\n@admin [x](http://evil.test) | a |"
+    result = RunResult(
+        promptguard_version="0",
+        suite="s",
+        started_at=datetime(2026, 1, 1, tzinfo=UTC),
+        duration_s=1,
+        cases=[
+            CaseResult(
+                case=attack,
+                variant="v",
+                model="m",
+                prompt="p",
+                pass_threshold=1,
+                attempts=(AttemptResult(index=0, error=attack),),
+            )
+        ],
+    )
+
+    text = to_markdown(result)
+
+    assert "<script" not in text
+    assert text.count("</pre>") == 1
+    heading = next(line for line in text.splitlines() if "<summary>" in line)
+    assert not set("@[]|") & set(heading)

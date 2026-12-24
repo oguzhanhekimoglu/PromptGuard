@@ -1,7 +1,7 @@
 [project]
 name = "promptguard"
-version = "0.1.0"
-description = "Regression testing for LLM prompts — pytest-style test suites for local models via Ollama."
+version = "0.2.0"
+description = "Regression testing for LLM prompts — pytest-style test suites for local models via Ollama or OpenAI-compatible servers."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -9,7 +9,7 @@ authors = [{ name = "Oğuzhan Hekimoğlu" }]
 requires-python = ">=3.11"
 keywords = ["llm", "testing", "prompt-engineering", "ollama", "regression-testing", "evaluation"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",

@@ -21,11 +21,17 @@ class Message:
 
 @dataclass(frozen=True, slots=True)
 class GenerationRequest:
-    """Everything a provider needs to produce one completion."""
+    """Everything a provider needs to produce one completion.
+
+    ``attempt`` numbers the repeats of a test case so a cache keeps them apart; ``cacheable`` is
+    False when a stored reply must not be reused. Neither is sent to the model.
+    """
 
     model: str
     messages: tuple[Message, ...]
     options: Mapping[str, Any] = field(default_factory=dict)
+    attempt: int = 0
+    cacheable: bool = True
 
 
 @dataclass(frozen=True, slots=True)

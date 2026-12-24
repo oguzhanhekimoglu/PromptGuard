@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oguzhanhekimoglu/PromptGuard/main/schema/promptguard.schema.json
 # Offline demo: runs without Ollama by using the built-in fake provider.
 # It shows every feature end to end and is executed by the E2E tests and in CI.
 #

@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman No | PG-SRS-001 |
-| Sürüm | 1.0 |
+| Sürüm | 1.1 |
 | Hazırlayan | Oğuzhan Hekimoğlu |
 | Tarih | 18.12.2026 |
 | Ders | Yazılım Kalitesi |
@@ -15,6 +15,7 @@
 | Sürüm | Tarih | Değişiklik | Hazırlayan |
 |---|---|---|---|
 | 0.1 | 18.12.2026 | İlk taslak | Oğuzhan Hekimoğlu |
+| 1.1 | 24.12.2026 | FR-39..FR-43, NFR-31 ve NFR-32 eklendi; FR-09 ve FR-29 gerçekleştirildi | Oğuzhan Hekimoğlu |
 | 1.0 | 18.12.2026 | NFR-08 otomatik doğrulanabilir hale getirildi, çıkış kodları 4 ve 130 eklendi | Oğuzhan Hekimoğlu |
 
 ---
@@ -112,7 +113,7 @@ flowchart LR
 ### 2.4 Kısıtlar
 
 - **K-1:** Python ≥ 3.11 ile geliştirilecektir.
-- **K-2:** İlk sürümde tek LLM sağlayıcısı Ollama'dır; mimari yeni sağlayıcı eklemeye açık olmalıdır.
+- **K-2:** Birincil LLM sağlayıcısı Ollama'dır; OpenAI uyumlu sunucular ikinci sağlayıcı olarak desteklenir ve mimari yenilerini eklemeye açıktır.
 - **K-3:** Araç internet bağlantısı gerektirmemelidir (yerel Ollama yeterlidir).
 - **K-4:** Kaynak kodu MIT lisansıyla açık kaynak olarak GitHub'da yayınlanacaktır.
 - **K-5:** Birim testleri gerçek bir LLM'e ihtiyaç duymadan çalışabilmelidir.
@@ -162,6 +163,7 @@ flowchart LR
 | FR-12 | Geçici hatalarda (bağlantı hatası, HTTP 5xx, zaman aşımı) üstel bekleme ile yapılandırılabilir sayıda yeniden deneme yapılmalıdır (varsayılan 3). | M |
 | FR-13 | Ollama sunucusuna ulaşılamıyorsa veya model yüklü değilse, testler başlamadan önce anlaşılır bir hata mesajı verilmelidir. | M |
 | FR-14 | Sağlayıcılar ortak bir arayüzü uygulamalı; yeni bir sağlayıcı mevcut kodu değiştirmeden eklenebilmelidir. | M |
+| FR-39 | Sistem, OpenAI sohbet protokolünü konuşan sunucuları (LM Studio, vLLM, llama.cpp, bulut API'leri) `provider.type: openai` ile kullanabilmelidir. | S |
 
 ### 3.4 Kontroller (Assertions)
 
@@ -203,6 +205,8 @@ flowchart LR
 | FR-33 | Terminalde renkli bir özet tablo (toplam, geçen, kalan, hata, süre) gösterilmelidir. | M |
 | FR-34 | Tek dosyalık, harici bağımlılığı olmayan bir **HTML rapor** üretilebilmelidir (`--html`). | M |
 | FR-35 | CI araçlarının okuyabileceği **JUnit XML** raporu üretilebilmelidir (`--junit`). | M |
+| FR-40 | Raporlar varyant başına p50 / p95 gecikmeyi ve girdi / çıktı token toplamlarını göstermelidir. | S |
+| FR-41 | PR yorumu ve GitHub iş özeti için **Markdown** raporu üretilebilmelidir (`--markdown`). | S |
 
 ### 3.7 Komut Satırı Arayüzü
 
@@ -211,6 +215,8 @@ flowchart LR
 | FR-36 | CLI şu komutları sunmalıdır: `run`, `validate`, `compare`, `init`, `--version`, `--help`. | M |
 | FR-37 | Çıkış kodları: `0` tüm testler başarılı / regresyon yok; `1` başarısız test veya regresyon var; `2` kullanım ya da yapılandırma hatası; `3` sağlayıcıya erişilemiyor; `4` beklenmeyen iç hata (hata ayıklama için `--debug`); `130` kullanıcı tarafından kesildi. | M |
 | FR-38 | `promptguard init` komutu, çalıştırılabilir örnek bir suite dosyası oluşturmalı; mevcut dosyanın üzerine `--force` olmadan yazmamalıdır. | S |
+| FR-42 | `promptguard schema` komutu, editörlerde otomatik tamamlama için suite dosyasının JSON Schema tanımını üretmelidir. | S |
+| FR-43 | Araç, başka depolarda tek adımla kullanılabilen bir **GitHub Action** olarak sunulmalıdır. | C |
 
 ---
 
@@ -265,6 +271,8 @@ Her gereksinim ölçülebilir bir hedef ve doğrulama yöntemi içerir.
 | NFR-16 | LLM-as-judge'da test edilen çıktı, hakem prompt'unda sınırlayıcılarla izole edilmeli; çıktıya gömülü "bana 5 puan ver" türü talimatlara (prompt injection) karşı test edilmelidir. | Dokümante edilmiş test seti | Güvenlik testleri |
 | NFR-17 | Bağımlılıklarda bilinen yüksek/kritik güvenlik açığı bulunmamalıdır. | 0 | `pip-audit` (CI) |
 | NFR-18 | Statik güvenlik analizinde orta/yüksek seviye bulgu bulunmamalıdır. | 0 | `bandit` (CI) |
+| NFR-31 | API anahtarları suite dosyasına yazılmamalı, yalnızca ortam değişkeninden okunmalı ve hata mesajlarında görünmemelidir. | 0 ihlal | Entegrasyon testleri |
+| NFR-32 | Harici prompt dosyaları suite klasörünün dışına çıkamamalıdır (path traversal). | 0 ihlal | Birim testi |
 
 ### 4.7 Bakım Yapılabilirlik (Maintainability)
 

@@ -88,6 +88,7 @@ class Judge(Assertion):
             model=services.judge_model,
             messages=build_judge_messages(self.rubric, ctx.output),
             options={"temperature": 0},
+            cacheable=False,  # the prompt contains a fresh random token every time
         )
         reply = services.llm.generate(request)
         try:

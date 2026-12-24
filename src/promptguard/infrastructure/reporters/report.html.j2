@@ -18,7 +18,7 @@
   table { border-collapse: collapse; width: 100%; }
   th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left;
            vertical-align: top; }
-  th { font-weight: 600; } td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th { font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .passed { color: var(--ok); font-weight: 600; } .failed, .regression { color: var(--bad);
   font-weight: 600; } .error { color: var(--warn); font-weight: 600; }
   .improvement { color: var(--ok); }
@@ -53,10 +53,19 @@
     <td class="num {{ c.status if c else '' }}">{{ "%.0f%%" | format(c.pass_rate * 100) if c else "-" }}</td>
     {% endfor %}</tr>
   {% endfor %}
-  <tr><th>Pass rate</th>{% for v in variants %}<th class="num">{{ "%.0f%%" | format(variant_rates[v] * 100) }}</th>{% endfor %}</tr>
-  <tr><th>Mean latency</th>{% for v in variants %}<th class="num">{{ variant_latency[v] }}</th>{% endfor %}</tr>
 </table>
 {% endif %}
+
+<h2>Quality, speed and tokens</h2>
+<table>
+  <tr><th>Variant</th><th class="num">Pass rate</th><th class="num">p50 latency</th><th class="num">p95 latency</th>
+      <th class="num">Tokens in</th><th class="num">Tokens out</th></tr>
+  {% for s in stats %}
+  <tr><td>{{ s.variant }}</td><td class="num">{{ s.pass_rate | rate }}</td>
+      <td class="num">{{ s.p50_latency_ms | ms }}</td><td class="num">{{ s.p95_latency_ms | ms }}</td>
+      <td class="num">{{ s.prompt_tokens | count }}</td><td class="num">{{ s.completion_tokens | count }}</td></tr>
+  {% endfor %}
+</table>
 
 {% if comparison %}
 <h2>Baseline comparison</h2>

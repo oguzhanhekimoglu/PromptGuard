@@ -14,10 +14,16 @@ from rich.markup import escape
 from promptguard import __version__
 from promptguard.application.comparator import Comparison, compare
 from promptguard.application.runner import SuiteRunner
+from promptguard.domain.models import Suite
 from promptguard.domain.results import CaseResult, RunResult
 from promptguard.errors import ConfigError, ExitCode, PromptGuardError
-from promptguard.infrastructure.loader import load_result, load_suite, save_result
-from promptguard.infrastructure.providers import create_provider
+from promptguard.infrastructure.loader import load_result, load_suite, save_result, suite_schema
+from promptguard.infrastructure.providers import (
+    CachingProvider,
+    FullProvider,
+    create_provider,
+    with_cache,
+)
 from promptguard.infrastructure.reporters.console import (
     print_case_progress,
     print_comparison,
@@ -25,6 +31,7 @@ from promptguard.infrastructure.reporters.console import (
 )
 from promptguard.infrastructure.reporters.html import write_html
 from promptguard.infrastructure.reporters.junit import write_junit
+from promptguard.infrastructure.reporters.markdown import write_markdown
 
 app = typer.Typer(
     name="promptguard",
@@ -133,6 +140,16 @@ def run(
     concurrency: Annotated[
         int, typer.Option("--concurrency", "-j", min=1, max=32, help="Parallel jobs.")
     ] = 1,
+    markdown: Annotated[
+        Path | None,
+        typer.Option(help="Write a Markdown summary, e.g. to $GITHUB_STEP_SUMMARY."),
+    ] = None,
+    cache: Annotated[
+        bool, typer.Option("--cache", help="Reuse replies to unchanged requests from disk.")
+    ] = False,
+    cache_dir: Annotated[
+        Path, typer.Option(help="Where --cache stores replies.", file_okay=False)
+    ] = Path(".promptguard/cache"),
 ) -> None:
     """Run a suite and report the results."""
     with _user_errors():
@@ -142,8 +159,7 @@ def run(
         if not cases:
             raise ConfigError("No test cases match the given --tag/--filter.")
 
-        provider = create_provider(suite.provider)
-        provider.check_models(suite.models_in_use())
+        provider = _connect(suite, cache_dir if cache else None)
         variants = suite.effective_variants()
         out.print(
             f"Running {len(cases)} case(s) x {len(variants)} variant(s) "
@@ -157,16 +173,34 @@ def run(
         comparison = (
             compare(baseline_result, result, tolerance=tolerance) if baseline_result else None
         )
-        _write_reports(result, comparison, output=output, html=html, junit=junit)
+        _write_reports(result, comparison, output=output, html=html, junit=junit, markdown=markdown)
+        if isinstance(provider, CachingProvider):
+            out.print(f"[dim]Cache: {provider.hits} hit(s), {provider.misses} miss(es)[/]")
         out.print()
         print_run(out, result)
         if comparison:
             print_comparison(out, comparison)
 
+    code = _run_exit_code(result, comparison)
+    if code is not ExitCode.OK:
+        raise typer.Exit(code)
+
+
+def _connect(suite: Suite, cache_dir: Path | None) -> FullProvider:
+    """Create the suite's provider and verify its models before any test runs (FR-13)."""
+    provider = create_provider(suite.provider)
+    if cache_dir is not None:
+        provider = with_cache(provider, suite.provider, cache_dir)
+    provider.check_models(suite.models_in_use())
+    return provider
+
+
+def _run_exit_code(result: RunResult, comparison: Comparison | None) -> ExitCode:
     if result.interrupted:
-        raise typer.Exit(ExitCode.INTERRUPTED)
+        return ExitCode.INTERRUPTED
     if not result.ok or (comparison and comparison.has_regressions):
-        raise typer.Exit(ExitCode.FAILED)
+        return ExitCode.FAILED
+    return ExitCode.OK
 
 
 def _write_reports(
@@ -176,11 +210,13 @@ def _write_reports(
     output: Path | None,
     html: Path | None,
     junit: Path | None,
+    markdown: Path | None,
 ) -> None:
     writers: list[tuple[Path | None, Callable[[Path], None]]] = [
         (output, lambda p: save_result(result, p)),
         (html, lambda p: write_html(result, p, comparison)),
         (junit, lambda p: write_junit(result, p)),
+        (markdown, lambda p: write_markdown(result, p, comparison)),
     ]
     for path, write in writers:
         if path is not None:
@@ -199,6 +235,23 @@ def validate(suite_path: SuiteArg = Path("promptguard.yaml")) -> None:
         f"{len(variants)} variant(s), {len(suite.tests) * len(variants)} job(s)"
     )
     out.print(f"Models: {escape(', '.join(suite.models_in_use()))}")
+
+
+@app.command()
+def schema(
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Write to this file instead of stdout.")
+    ] = None,
+) -> None:
+    """Print the JSON Schema of suite files for editor completion (FR-42)."""
+    with _user_errors():
+        text = suite_schema()
+        if output is None:
+            typer.echo(text, nl=False)
+            return
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8", newline="\n")
+    out.print(f"[green]Created[/] {escape(str(output))}")
 
 
 @app.command(name="compare")

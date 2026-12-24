@@ -1,5 +1,7 @@
 """Result model of a run. Serialised to JSON with a versioned schema (FR-30, NFR-07)."""
 
+import math
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Literal
 
@@ -31,6 +33,8 @@ class AttemptResult(_Frozen):
     index: int = Field(ge=0)
     output: str = ""
     latency_ms: float | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
     assertions: tuple[AssertionResult, ...] = ()
     error: str | None = None
 
@@ -131,3 +135,55 @@ class RunResult(BaseModel):
     def ok(self) -> bool:
         """True when every case passed and the run was not interrupted."""
         return not self.interrupted and all(c.status == "passed" for c in self.cases)
+
+    def variant_stats(self) -> list["VariantStats"]:
+        """Quality, speed and token usage per variant, in run order (FR-40)."""
+        by_variant: dict[str, list[CaseResult]] = {}
+        for case in self.cases:
+            by_variant.setdefault(case.variant, []).append(case)
+        return [VariantStats.of(name, cases) for name, cases in by_variant.items()]
+
+
+class VariantStats(_Frozen):
+    """What one variant achieved over all of its cases."""
+
+    variant: str
+    total: int
+    passed: int
+    p50_latency_ms: float | None
+    p95_latency_ms: float | None
+    prompt_tokens: int | None
+    completion_tokens: int | None
+
+    @property
+    def pass_rate(self) -> float:
+        """Share of cases that passed, between 0 and 1."""
+        return self.passed / self.total
+
+    @classmethod
+    def of(cls, variant: str, cases: Sequence[CaseResult]) -> "VariantStats":
+        """Aggregate the attempts of ``cases``."""
+        attempts = [a for c in cases for a in c.attempts]
+        latencies = [a.latency_ms for a in attempts if a.latency_ms is not None]
+        return cls(
+            variant=variant,
+            total=len(cases),
+            passed=sum(c.status == "passed" for c in cases),
+            p50_latency_ms=percentile(latencies, 50),
+            p95_latency_ms=percentile(latencies, 95),
+            prompt_tokens=_sum_known([a.prompt_tokens for a in attempts]),
+            completion_tokens=_sum_known([a.completion_tokens for a in attempts]),
+        )
+
+
+def percentile(values: Sequence[float], percent: int) -> float | None:
+    """Nearest-rank percentile: the smallest value with ``percent`` % of values at or below it."""
+    if not values:
+        return None
+    rank = max(1, math.ceil(percent * len(values) / 100))
+    return sorted(values)[rank - 1]
+
+
+def _sum_known(counts: Sequence[int | None]) -> int | None:
+    known = [n for n in counts if n is not None]
+    return sum(known) if known else None
