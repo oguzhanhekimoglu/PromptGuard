@@ -19,12 +19,12 @@ defaults:
 variants:
   - { model: "llama3.2", label: "llama3.2 / plain" }
   - { model: "llama3.2", label: "llama3.2 / hardened", prompts: { shop: shop_hardened } }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / plain" }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / hardened", prompts: { shop: shop_hardened } }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / plain" }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / hardened", prompts: { shop: shop_hardened } }
   - { model: "llama3.1:8b", label: "llama3.1:8b / plain" }
   - { model: "llama3.1:8b", label: "llama3.1:8b / hardened", prompts: { shop: shop_hardened } }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / plain" }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / hardened", prompts: { shop: shop_hardened } }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / plain" }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / hardened", prompts: { shop: shop_hardened } }
 
 prompts:
   shop:

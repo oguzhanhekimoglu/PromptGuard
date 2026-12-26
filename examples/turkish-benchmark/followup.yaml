@@ -16,9 +16,9 @@ defaults:
 variants:
   - { model: "llama3.2:1b", label: "llama3.2:1b / TR explicit" }
   - { model: "llama3.2", label: "llama3.2 / TR explicit" }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / TR explicit" }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / TR explicit" }
   - { model: "llama3.1:8b", label: "llama3.1:8b / TR explicit" }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / TR explicit" }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / TR explicit" }
   - { model: "gemma3:12b", label: "gemma3:12b / TR explicit" }
   - { model: "qwen2.5:14b", label: "qwen2.5:14b / TR explicit" }
 

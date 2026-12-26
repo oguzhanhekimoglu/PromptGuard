@@ -5,6 +5,7 @@
 # This file was committed before its first run, together with the plan: four paired tests over the
 # questions, each averaged over all seven models and Holm-corrected: TR vs EN, TR explicit vs EN
 # explicit (language), TR vs TR explicit, EN vs EN explicit (wording).
+# Later, two vision-language models were replaced by text models chosen before seeing their results.
 #
 #   promptguard run examples/turkish-benchmark/confirm.yaml -o confirm.json
 
@@ -25,18 +26,18 @@ variants:
   - { model: "llama3.2", label: "llama3.2 / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
   - { model: "llama3.2", label: "llama3.2 / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
   - { model: "llama3.2", label: "llama3.2 / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / TR" }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / TR" }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
   - { model: "llama3.1:8b", label: "llama3.1:8b / TR" }
   - { model: "llama3.1:8b", label: "llama3.1:8b / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
   - { model: "llama3.1:8b", label: "llama3.1:8b / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
   - { model: "llama3.1:8b", label: "llama3.1:8b / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / TR" }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / TR" }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / EN explicit", prompts: { classify: classify_en_explicit, sentiment: sentiment_en_explicit } }
   - { model: "gemma3:12b", label: "gemma3:12b / TR" }
   - { model: "gemma3:12b", label: "gemma3:12b / TR explicit", prompts: { classify: classify_explicit, sentiment: sentiment_explicit } }
   - { model: "gemma3:12b", label: "gemma3:12b / EN", prompts: { classify: classify_en, sentiment: sentiment_en } }

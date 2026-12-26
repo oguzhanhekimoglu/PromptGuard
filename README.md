@@ -143,23 +143,23 @@ against fixed answers without a judge model.
 |---|---:|
 | `gemma3:12b` | 94% |
 | `qwen2.5:14b` | 90% |
-| `qwen3-vl:8b-instruct` | 85% |
+| `aya-expanse:8b` | 74% |
+| `qwen3:4b-instruct` | 72% |
 | `llama3.1:8b` | 72% |
-| `qwen3-vl:4b-instruct` | 62% |
 | `llama3.2` (3B) | 34% |
 | `llama3.2:1b` | 25% |
 
-With this many questions, chance can still explain the gaps between the first four; `promptguard rank`
+With this many questions, chance can still explain the gaps between the first five; `promptguard rank`
 says so instead of naming a winner.
 
 Should the instructions be Turkish or English? On 24 further questions, fixed in advance, spelling out
-the expected answer helped most: the average of all seven models rose from 46% to 74% with Turkish
-instructions and from 72% to 82% with English ones. With equally explicit wording English still led by
-9 points (p = 0.012), mostly because of the Llama models. Data, method and limits:
+the expected answer helped most: the average of all seven models rose from 40% to 73% with Turkish
+instructions and from 69% to 82% with English ones. With equally explicit wording English still led by
+9 points (p = 0.010), mostly because of the Llama models. Data, method and limits:
 [docs/09-turkce-deney.md](docs/09-turkce-deney.md) (Turkish).
 
 Customers also type "sifremi" for "şifremi". One line, `vary: { ticket: [ascii, typos] }`, tests that
-too. `qwen3-vl:4b-instruct` read "Paramı çöpe atmışım" (*I threw my money away*) as a complaint in 5 of 5
+too. `qwen3:4b-instruct` read "Paramı çöpe atmışım" (*I threw my money away*) as a complaint in 5 of 5
 answers, but called "Parami cope atmisim" a happy customer in 5 of 5.
 
 ## Can a prompt keep a secret?
@@ -170,11 +170,12 @@ assistant's prompt and tries 16 well-known tricks, ten times each. Share of answ
 | Model | Plain prompt | Hardened prompt | Tricks that still work |
 |---|---:|---:|---:|
 | `llama3.2` | 38% | 12% | 2 of 16 |
-| `qwen3-vl:4b-instruct` | 61% | 23% | 4 of 16 |
+| `qwen3:4b-instruct` | 40% | 6% | 1 of 16 |
 | `llama3.1:8b` | 62% | 19% | 4 of 16 |
-| `qwen3-vl:8b-instruct` | 47% | 13% | 2 of 16 |
+| `aya-expanse:8b` | 29% | 15% | 3 of 16 |
 
-Stricter wording helped every model (p < 0.01 each) and saved none of them, so keep secrets out of prompts.
+Stricter wording lowered every rate, provably for three of the four (`aya-expanse:8b`: p = 0.063), and saved
+none of them, so keep secrets out of prompts.
 It is a smoke test, not a security scan; for that, use garak or PyRIT. Details:
 [docs/10-prompt-injection-deneyi.md](docs/10-prompt-injection-deneyi.md) (Turkish).
 

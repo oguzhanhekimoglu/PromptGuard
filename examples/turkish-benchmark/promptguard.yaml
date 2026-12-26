@@ -18,12 +18,12 @@ variants:
   - { model: "llama3.2:1b", label: "llama3.2:1b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
   - { model: "llama3.2", label: "llama3.2 / TR" }
   - { model: "llama3.2", label: "llama3.2 / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / TR" }
-  - { model: "qwen3-vl:4b-instruct", label: "qwen3-vl:4b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / TR" }
+  - { model: "qwen3:4b-instruct", label: "qwen3:4b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
   - { model: "llama3.1:8b", label: "llama3.1:8b / TR" }
   - { model: "llama3.1:8b", label: "llama3.1:8b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / TR" }
-  - { model: "qwen3-vl:8b-instruct", label: "qwen3-vl:8b-instruct / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / TR" }
+  - { model: "aya-expanse:8b", label: "aya-expanse:8b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
   - { model: "gemma3:12b", label: "gemma3:12b / TR" }
   - { model: "gemma3:12b", label: "gemma3:12b / EN", prompts: { classify: classify_en, sentiment: sentiment_en, extract: extract_en, grounded: grounded_en, language: language_en } }
   - { model: "qwen2.5:14b", label: "qwen2.5:14b / TR" }

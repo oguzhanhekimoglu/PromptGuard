@@ -18,7 +18,7 @@ from promptguard.infrastructure.providers import create_provider
 from promptguard.infrastructure.reporters.panel import write_panel
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ("llama3.2", "qwen3-vl:4b-instruct", "llama3.1:8b")
+MODELS = ("llama3.2", "qwen3:4b-instruct", "llama3.1:8b")
 REPEAT = 20
 ALPHA = 0.05
 

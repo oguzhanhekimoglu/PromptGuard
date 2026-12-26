@@ -19,9 +19,9 @@ defaults:
 
 variants:
   - model: "llama3.2"
-  - model: "qwen3-vl:4b-instruct"
+  - model: "qwen3:4b-instruct"
   - model: "llama3.1:8b"
-  - model: "qwen3-vl:8b-instruct"
+  - model: "aya-expanse:8b"
   - model: "gemma3:12b"
   - model: "qwen2.5:14b"
 

@@ -34,7 +34,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   costs, before any model is called.
 - `run --failed-in RESULT` runs only the cases that did not pass last time.
 - `examples/prompt-injection` (a starter set of 16 attacks) and `examples/tool-calls`. Measured on four local
-  models: a hardened prompt cut leaks to about a third, but stopped them on none.
+  models: a hardened prompt reduced leaks, provably on three, but stopped them on none.
 - `docs/how-it-works.md`: the statistics and design in English.
 - Comparisons recognise tests that were edited since the baseline and show them as `edited`, instead of
   blaming the model for a changed expectation.
@@ -51,6 +51,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - The package is now called `promptguard-cli`, because `promptguard` on PyPI is an unrelated project. The
   command and the import name stay `promptguard`.
+- The published experiments and the demo no longer use vision-language models: `qwen3:4b-instruct` and
+  `aya-expanse:8b` replace the two `qwen3-vl` models.
 - Rubrics are now templates. A rubric that contains literal `{{` or `{%` must escape it.
 - The suite name in results always uses forward slashes, so runs from Windows and Linux match.
 
